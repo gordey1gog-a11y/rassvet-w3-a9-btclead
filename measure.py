@@ -112,15 +112,15 @@ def exact_fill(frame,signals,delay):
     unresolved=np.flatnonzero(valid & ~np.isfinite(third))
     # Most seconds have >=4 constituent prints; sparse followers can span successive seconds.
     pmat=frame[["p0","p1","p2","p3"]].to_numpy(copy=False)
-    for item in unresolved:
-        need=4-tag[item]
-        j=row[item]+1
-        while j<len(sec):
-            avail=np.count_nonzero(np.isfinite(pmat[j]))
-            if avail>=need:
-                third[item]=pmat[j,need-1]
-                break
-            need-=avail;j+=1
+    if len(unresolved):
+        counts=frame.n.to_numpy(np.int64)
+        ends=np.cumsum(counts)
+        ordinal=ends[row[unresolved]]+4-tag[unresolved]
+        j=np.searchsorted(ends,ordinal)
+        good=j<len(ends)
+        offs=ordinal[good]-(ends[j[good]]-counts[j[good]])-1
+        assert np.all((offs>=0)&(offs<4))
+        third[unresolved[good]]=pmat[j[good],offs]
     refrow=np.searchsorted(sec,target,side="right")-1
     ref=np.where(edge,firstpx,frame.c.to_numpy()[np.maximum(refrow,0)])
     valid &= (refrow>=0)&np.isfinite(third)

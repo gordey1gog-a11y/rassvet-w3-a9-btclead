@@ -1,0 +1,29 @@
+name: Sealed monthly lead and lag
+on:
+  workflow_dispatch:
+    inputs:
+      months:
+        description: JSON array of sealed month labels
+        required: true
+jobs:
+  measure:
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        month: ${{ fromJSON(inputs.months) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install numpy pandas pyarrow scipy numba
+      - run: python remote_month.py "${{ matrix.month }}"
+        env:
+          OPENBLAS_NUM_THREADS: 1
+          OMP_NUM_THREADS: 1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: research-${{ matrix.month }}
+          path: research-output
+          compression-level: 1

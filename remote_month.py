@@ -196,7 +196,7 @@ def compare(month,leader,s,follower,a):
     print("PAIR COMPLETE",month,name,len(dates),flush=True)
 
 def main(month):
-    assert "2024-05"<=month<="2025-11"
+    assert "2020-01"<=month<="2025-11"
     ROOT.mkdir(exist_ok=True);OUT.mkdir(exist_ok=True)
     manifest=json.loads(Path("universe.json").read_text())
     available={(v,s) for v,s,d,n in manifest if d[:7]==month}

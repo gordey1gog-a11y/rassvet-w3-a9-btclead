@@ -30,15 +30,7 @@ def main(date):
     payments={}
     for s in tapes:
         if date=="2025-11-14":
-            import urllib.parse
-            query=urllib.parse.urlencode(dict(symbol=s,startTime=start*1000,endTime=min(SEAL,(start+86400)*1000-1),limit=1000))
-            try:
-                result=subprocess.check_output(["curl","-fsSL","--retry","2","https://fapi.binance.com/fapi/v1/fundingRate?"+query])
-                rates=json.loads(result)
-                assert isinstance(rates,list) and rates and all(start*1000<=x["fundingTime"]<=SEAL for x in rates)
-                payments[s]=[(int(x["fundingTime"]),float(x["fundingRate"]),float(x["markPrice"])) for x in rates]
-            except Exception:
-                payments[s]=json.loads(Path("public_settlements.json").read_text()).get(s) or None
+            payments[s]=json.loads(Path("public_settlements.json").read_text()).get(s) or None
         else:
             name=f"{s}-fundingRate-{date[:7]}.zip";path=root/name
             get(f"https://data.binance.vision/data/futures/um/monthly/fundingRate/{s}/{name}",path)
@@ -47,7 +39,7 @@ def main(date):
     for s,settles in payments.items():
         if not settles or all(row[2] is not None for row in settles):continue
         name=f"{s}-1m-{date}.zip";path=root/(s+"-marks.zip")
-        get(f"https://data.binance.vision/data/futures/um/daily/markPriceKlines/{s}/{name}",path)
+        get(f"https://data.binance.vision/data/futures/um/daily/markPriceKlines/{s}/1m/{name}",path)
         frame=pd.read_csv(path,header=None,usecols=[0,1],names=["t","o"])
         frame=frame[pd.to_numeric(frame.t,errors="coerce").notna()]
         marks=dict(zip(frame.t.astype("int64"),frame.o.astype(float)))

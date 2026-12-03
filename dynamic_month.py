@@ -10,25 +10,7 @@ import sys
 import pandas as pd
 import remote_month as research
 
-def calendar_pairs(rows):
-    by=defaultdict(set)
-    for v,s,stamp,name in rows:
-        if len(stamp)==7:
-            if not "2020-01"<=stamp<"2025-11":raise ValueError("Invalid archive month")
-            year,month=map(int,stamp.split("-"))
-            dates=[str(dt.date(year,month,d)) for d in range(1,calendar.monthrange(year,month)[1]+1)]
-        else:
-            if not "2020-01-01"<=stamp<="2025-11-14":raise ValueError("Invalid archive date")
-            dates=[stamp]
-        for date in dates:by[date].add((v,s))
-    out=defaultdict(set)
-    for date,available in by.items():
-        for v,s in available:
-            if s in ("BTCUSDT","ETHUSDT"):
-                for av,a in available:
-                    if av=="um" and (v,s)!=(av,a):out[date[:7],v+"_"+s+"_"+a].add(date)
-            elif ("um","BTCUSDT") in available:out[date[:7],v+"_"+s+"_BTCUSDT"].add(date)
-    return out
+from coverage_calendar import calendar_pairs
 
 def main(shard):
     current=json.loads(Path("ready-universe.json").read_text())
@@ -55,7 +37,7 @@ def main(shard):
         dates=days-coverage[m,pair]-verified_empty
         if dates:missing[m][pair]=dates
     dest=Path("delta-output");dest.mkdir(exist_ok=True)
-    audit={"additional":{},"archive_coverage":{},"pending_pair_days":sum(len(ds) for pairs in missing.values() for ds in pairs.values())}
+    audit={"additional":{},"archive_coverage":{},"source_absent":{},"pending_pair_days":sum(len(ds) for pairs in missing.values() for ds in pairs.values())}
     if missing:
         m=min(missing)
         root=Path("dynamic-market");root.mkdir(exist_ok=True)
@@ -81,6 +63,7 @@ def main(shard):
             absent[label]={"input_signature":source_signature,"days":sorted((previous_absent|requested)-actual),
                            "reason":"Complete source archives read; no common actual UTC day"}
             audit["additional"][label]=sorted(requested&actual);audit["archive_coverage"][label]=sorted(actual)
+            audit["source_absent"][label]={"days":sorted(requested-actual),"input_signature":source_signature}
         if root.resolve().parent!=Path.cwd().resolve() or root.name!="dynamic-market":raise ValueError("Invalid owned staging path")
         shutil.rmtree(root)
     pointer.write_text(json.dumps(previous))

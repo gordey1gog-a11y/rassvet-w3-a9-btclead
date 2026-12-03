@@ -21,7 +21,7 @@ def main():
     from wave_rollup import Curves,folds
     con=duckdb.connect(config={"threads":2,"memory_limit":"3500MB","temp_directory":"fold_scratch"})
     curves=Curves()
-    receipts=[];base=[];peaks=[];coverage=[];responses=[]
+    receipts=[];base=[];peaks=[];coverage=[];responses=[];calendar_stats=[];lag_stats=[]
     for run in (47022757686,47028296578):
         success={r["name"][9:-1] for r in api(f"/actions/runs/{run}/jobs?per_page=100")["jobs"]
                  if r["name"].startswith("measure (") and r["conclusion"]=="success"}
@@ -45,6 +45,10 @@ def main():
                     if kind=="coverage.csv":
                         rows=pd.read_csv(source);rows["pair"]=pair;coverage.append(rows)
                     elif kind=="economics.parquet":
+                        flags=con.execute("""SELECT day,count(DISTINCT seed) FILTER(WHERE seed>0) active_seeds,
+                           sum(n) FILTER(WHERE seed=0) real_fill_grid_count,sum(excluded) FILTER(WHERE seed=0) funding_exclusions_grid_count
+                           FROM read_parquet(?) GROUP BY day""",[str(source)]).df()
+                        flags["pair"]=pair;calendar_stats.append(flags)
                         tab=con.execute("""SELECT day,seed,n,gross_sum,net_sum,wins,excluded FROM read_parquet(?)
                             WHERE "window"=15 AND threshold=20 AND hold=16 AND delay=2 AND first_crossing=1""",[str(source)]).df()
                         tab["pair"]=pair;tab["family"]=family(pair);base.append(tab)
@@ -57,6 +61,13 @@ def main():
                             sum(n_response_10) ratio_n,sum(sum_response_10) ratio_sum
                             FROM read_parquet(?) WHERE "window"=15 AND threshold=20 AND stratum='day' GROUP BY day""",[str(source)]).df()
                         tab["pair"]=pair;responses.append(tab)
+                    if kind=="lags.parquet":
+                        tab=con.execute("""SELECT day,sum(n) FILTER(WHERE type='match_bin') events,
+                           sum(n) FILTER(WHERE type='match_bin' AND seconds BETWEEN 0 AND 1) matched_by_1s,
+                           sum(n) FILTER(WHERE type='match_bin' AND seconds=-1) censored_60s,
+                           sum(n) FILTER(WHERE type='lag_bin' AND seconds=1) first_increment_at_1s
+                           FROM read_parquet(?) WHERE "window"=15 AND threshold=20 GROUP BY day""",[str(source)]).df()
+                        tab["pair"]=pair;lag_stats.append(tab)
                     if kind in ("response.parquet","cor.parquet","lags.parquet"):
                         curves.add(con,source,pair,title[9:],kind)
                     if kind=="economics.parquet":
@@ -67,6 +78,8 @@ def main():
             print("verified overview month",title,flush=True)
     cov=pd.concat(coverage,ignore_index=True);assert cov.day.max()<="2025-11-14" and not cov.duplicated(["pair","day"]).any()
     cov.to_parquet(OUT/"coverage.parquet",index=False)
+    if calendar_stats:pd.concat(calendar_stats,ignore_index=True).to_parquet(OUT/"calendar_execution.parquet",index=False)
+    if lag_stats:pd.concat(lag_stats,ignore_index=True).to_parquet(OUT/"daily_primary_lag.parquet",index=False)
     cov[["pair","day"]].to_csv(OUT/"pair_days.csv",index=False)
     bd=pd.concat(base,ignore_index=True);bd.to_parquet(OUT/"fixed_day_seeds.parquet",index=False,compression="zstd")
     pd.concat(peaks,ignore_index=True).to_parquet(OUT/"xc_peak.parquet",index=False)

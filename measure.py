@@ -20,15 +20,17 @@ def dense(frame, base, stop):
     close[index<0]=np.nan
     return close
 
-def eventset(price,base,day):
+def eventset(price,base,day,config=None):
     ar=pd.Series(price)
     index=np.arange(len(ar))
     result={}
     for window in WINDOWS:
+        if config is not None and window!=config[0]:continue
         past=ar.shift()
         for side,extreme in [(1,past.rolling(window).min()),(-1,past.rolling(window).max())]:
             variation=side*(ar.to_numpy()/extreme.to_numpy()-1)*10000.
             for level in LEVELS:
+                if config is not None and level!=config[1]:continue
                 active=variation>=level
                 allix=np.flatnonzero(active & (index+base>=day) & (index+base<day+DAY))
                 if not len(allix):

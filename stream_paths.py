@@ -37,7 +37,7 @@ def censor_gap(state):
     state.update(counters)
 
 def records_at(lc,base,day,context=None,config=None):
-    ev=eventset(lc,base,day);out={}
+    ev=eventset(lc,base,day,config);out={}
     collision_count=0
     for w in (5,15,60):
         for r in (10,20,40,80):

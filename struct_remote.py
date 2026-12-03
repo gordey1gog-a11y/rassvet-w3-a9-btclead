@@ -116,7 +116,11 @@ def main(group,only_month=None,carry=None):
                             get(f"https://data.binance.vision/data/futures/um/daily/aggTrades/{a}/{name}",raw)
                             convert("um",a,nxt,raw,ROOT/"edge");raw.unlink()
                         except Exception as exc:print("boundary unavailable",pair,nxt,type(exc).__name__,flush=True)
-                nf=pd.read_parquet(fp).head(8) if fp.exists() else None
+                nf=None
+                if fp.exists():
+                    import pyarrow.parquet as pq
+                    batch=next(pq.ParquetFile(fp).iter_batches(batch_size=8),None)
+                    if batch is not None:nf=batch.to_pandas()
                 lf=pd.read_parquet(ldir/(date+".parquet"));ff=pd.read_parquet(fdir/(date+".parquet"))
                 # The primary trigger is frozen for the chronological coverage pass.
                 # The independent fixed-holding sweep retains the complete trigger grid.
@@ -131,6 +135,9 @@ def main(group,only_month=None,carry=None):
                     first_entry_missing_third=st.get("unpriced_third",0),
                     **{k:v for k,v in st.items() if k.startswith("gap_")}))
             print("STRUCT",pair,m,"days",len(dates),"open",len(st["open"]),flush=True)
+            if only_month is not None:
+                from discovery_tape import write_month
+                write_month(pair,m,ldir,fdir,dates,ledger,OUT)
             if only_month=="2020-01" and pair=="um_BTCUSDT_ETHUSDT":
                 try:
                     from paired_null import evaluate

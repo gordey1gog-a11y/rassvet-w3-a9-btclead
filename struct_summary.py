@@ -11,7 +11,12 @@ def write():
     if (source/"null").is_dir():
         for path in (source/"null").iterdir():shutil.copyfile(path,out/("null_"+path.name))
     paths=sorted(source.glob("*/*/????-??-??.parquet"))
-    paths=[p for p in paths if p.parents[1].name not in ("labels","features","explain")]
+    paths=[p for p in paths if p.parents[1].name not in ("labels","features","explain","discovery")]
+    inputs=list(source.glob("discovery/*/*.parquet"))
+    if inputs:
+        db=duckdb.connect(config={"threads":1,"memory_limit":"600MB"})
+        db.read_parquet([p.as_posix() for p in inputs]).write_parquet((out/"discovery_events.parquet").as_posix(),compression="zstd")
+        db.close()
     explain=list(source.glob("explain/*/*.parquet"))
     if explain:
         data=pd.concat((pd.read_parquet(p) for p in explain),ignore_index=True)

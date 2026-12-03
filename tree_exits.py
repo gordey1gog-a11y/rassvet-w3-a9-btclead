@@ -58,7 +58,9 @@ def exits_for(t,op,close,hi,neglo,leader_up,leader_down,base,lendes,flow_events,
         tm[3]=t[flip];xp[3]=op[flip];endrow[3]=flip;rr[3]=1
     elif opposite>=0 and next_open_ts>max(et,(opposite*1000+999)):
         tm[3]=next_open_ts;xp[3]=next_open_px;rr[3]=1
-    p=np.searchsorted(flow_events,0 if carried else row+1)
+    # A flow observation at the close of the entry second is eligible only after a strictly earlier fill.
+    earliest_flow=0 if carried else row+int(et>=t[row]//1000*1000+999)
+    p=np.searchsorted(flow_events,earliest_flow)
     if p<len(flow_events):
         j=flow_events[p]+1
         if j<n:tm[4]=t[j];xp[4]=op[j];endrow[4]=j;rr[4]=5

@@ -31,7 +31,11 @@ def check():
     a=exits_for(t,op,cl,make_tree(hi),make_tree(-lo),make_tree(leader),make_tree(-leader),0,len(leader),
        flow,0,1000,100.,1,origin,4,-1,0.,0.,False,5000,102.)
     assert a[0][3]==5000 and a[1][3]==102.
-    return dict(first_passage_queries=tests,opening_print_MFE=True,cross_day_breakeven=True,unclosed_flip_carried=True,next_day_flip_fill=True)
+    flow_at_entry=np.array([0],np.int64)
+    flow_exit=exits_for(t,op,cl,make_tree(hi),make_tree(-lo),make_tree(leader),make_tree(-leader),0,len(leader),
+        flow_at_entry,0,1000,100.,1,origin,-1,-1)
+    assert flow_exit[0][4]==t[1]
+    return dict(first_passage_queries=tests,opening_print_MFE=True,cross_day_breakeven=True,unclosed_flip_carried=True,next_day_flip_fill=True,entry_second_flow_next_open=True)
 if __name__=="__main__":
     print(json.dumps(check()))
 

@@ -59,7 +59,7 @@ class Funding:
         df["funding_settlements"]=(hi-lo).astype("int16");df["uncertain_funding"]=miss
         df["seal_clipped"]=df.exit_reason.eq(6)
 
-def main(group):
+def main(group,only_month=None,carry=None):
     assert group.endswith("USDT") and group.isalnum()
     ROOT.mkdir(exist_ok=True);OUT.mkdir(exist_ok=True)
     (OUT/"tree_tests.json").write_text(json.dumps(check()))
@@ -67,8 +67,11 @@ def main(group):
     months=sorted({d[:7] for v,s,d,n in manifest if s==group})
     calendars=defaultdict(set)
     for v,s,d,n in manifest:calendars[d[:7]].add((v,s))
-    positions={};ledger=Funding();coverage=[]
+    positions={};ledger=Funding();coverage=[];target_state={}
+    if carry is not None:
+        positions,target_state=carry
     for m in months:
+        if only_month is not None and m!=only_month:continue
         have=calendars[m];requested=[]
         if ("um",group) in have:
             for v in ("um","spot"):
@@ -81,6 +84,12 @@ def main(group):
             for key in [(v,s),("um",a)]:
                 if key not in paths:paths[key]=fetch_symbol(manifest,key[0],key[1],m)
         if not paths:continue
+        if ("um",group) in paths:
+            from targets_a9 import label_day
+            labels=OUT/"labels"/group;labels.mkdir(parents=True,exist_ok=True)
+            for f in sorted(paths["um",group].glob(m+"*.parquet")):
+                targets=label_day(pd.read_parquet(f,columns=["sec","h","l","c"]),daynum(f.stem),target_state)
+                if targets is not None:targets.to_parquet(labels/f.name,index=False,compression="zstd")
         for v,s,a in requested:
             pair=v+"_"+s+"_"+a;out=OUT/pair/m;out.mkdir(parents=True,exist_ok=True)
             st=positions.setdefault(pair,initial());ldir=paths[v,s];fdir=paths["um",a]
@@ -101,13 +110,20 @@ def main(group):
                 if n:
                     df=pack(pd.concat(chunks,ignore_index=True));ledger.attach(a,df)
                     df.to_parquet(out/(date+".parquet"),index=False,compression="zstd")
-                coverage.append([pair,date,n,len(st["open"]),st["gap_censored"],st["collisions"],st["seal_pending"]])
+                from stream_paths import outstanding
+                coverage.append(dict(pair=pair,day=date,completed_trades=n,**outstanding(st),
+                    ambiguous_seconds=st["collisions"],seal_pending_entries=st["seal_pending"],
+                    **{k:v for k,v in st.items() if k.startswith("gap_")}))
             print("STRUCT",pair,m,"days",len(dates),"open",len(st["open"]),flush=True)
         for key,path in paths.items():
+            if only_month is not None and key[1] in ("BTCUSDT","ETHUSDT"):continue
             for file in path.glob(m+"*.parquet"):file.unlink()
         ledger.marks.clear();gc.collect()
-        pd.DataFrame(coverage,columns=["pair","day","completed_trades","open_positions","gap_censored","ambiguous_seconds","seal_pending_entries"]).to_csv(OUT/"coverage.csv",index=False)
-    (OUT/"unresolved.json").write_text(json.dumps({pair:{"open":len(st["open"]),"next_day":st["next_day"],"gap_censored":st["gap_censored"]} for pair,st in positions.items()}))
+        pd.DataFrame(coverage).to_csv(OUT/"coverage.csv",index=False)
+    from stream_paths import outstanding
+    (OUT/"unresolved.json").write_text(json.dumps({pair:dict(next_day=st["next_day"],**outstanding(st),
+        **{k:v for k,v in st.items() if k.startswith("gap_")}) for pair,st in positions.items()}))
+    return positions,target_state,coverage
 if __name__=="__main__":
     import sys
     main(sys.argv[1])

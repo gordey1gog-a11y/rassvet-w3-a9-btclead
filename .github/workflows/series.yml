@@ -1,0 +1,981 @@
+name: Chronological monthly path receipts
+on: workflow_dispatch
+jobs:
+  s0_202405:
+    name: path-month (2024-05-s0)
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install numpy pandas pyarrow scipy numba
+      - run: python struct_series.py 2024-05 0
+        env:
+          OPENBLAS_NUM_THREADS: 1
+          OMP_NUM_THREADS: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: paths-2024-05-s0
+          path: struct-output
+          compression-level: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: carry-2024-05-s0
+          path: struct-state
+          compression-level: 0
+  s0_202406:
+    name: path-month (2024-06-s0)
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    needs: s0_202405
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install numpy pandas pyarrow scipy numba
+      - uses: actions/download-artifact@v4
+        with:
+          name: carry-2024-05-s0
+          path: struct-state
+      - run: python struct_series.py 2024-06 0 --previous 2024-05
+        env:
+          OPENBLAS_NUM_THREADS: 1
+          OMP_NUM_THREADS: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: paths-2024-06-s0
+          path: struct-output
+          compression-level: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: carry-2024-06-s0
+          path: struct-state
+          compression-level: 0
+  s0_202407:
+    name: path-month (2024-07-s0)
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    needs: s0_202406
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install numpy pandas pyarrow scipy numba
+      - uses: actions/download-artifact@v4
+        with:
+          name: carry-2024-06-s0
+          path: struct-state
+      - run: python struct_series.py 2024-07 0 --previous 2024-06
+        env:
+          OPENBLAS_NUM_THREADS: 1
+          OMP_NUM_THREADS: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: paths-2024-07-s0
+          path: struct-output
+          compression-level: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: carry-2024-07-s0
+          path: struct-state
+          compression-level: 0
+  s0_202408:
+    name: path-month (2024-08-s0)
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    needs: s0_202407
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install numpy pandas pyarrow scipy numba
+      - uses: actions/download-artifact@v4
+        with:
+          name: carry-2024-07-s0
+          path: struct-state
+      - run: python struct_series.py 2024-08 0 --previous 2024-07
+        env:
+          OPENBLAS_NUM_THREADS: 1
+          OMP_NUM_THREADS: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: paths-2024-08-s0
+          path: struct-output
+          compression-level: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: carry-2024-08-s0
+          path: struct-state
+          compression-level: 0
+  s0_202409:
+    name: path-month (2024-09-s0)
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    needs: s0_202408
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install numpy pandas pyarrow scipy numba
+      - uses: actions/download-artifact@v4
+        with:
+          name: carry-2024-08-s0
+          path: struct-state
+      - run: python struct_series.py 2024-09 0 --previous 2024-08
+        env:
+          OPENBLAS_NUM_THREADS: 1
+          OMP_NUM_THREADS: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: paths-2024-09-s0
+          path: struct-output
+          compression-level: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: carry-2024-09-s0
+          path: struct-state
+          compression-level: 0
+  s0_202410:
+    name: path-month (2024-10-s0)
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    needs: s0_202409
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install numpy pandas pyarrow scipy numba
+      - uses: actions/download-artifact@v4
+        with:
+          name: carry-2024-09-s0
+          path: struct-state
+      - run: python struct_series.py 2024-10 0 --previous 2024-09
+        env:
+          OPENBLAS_NUM_THREADS: 1
+          OMP_NUM_THREADS: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: paths-2024-10-s0
+          path: struct-output
+          compression-level: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: carry-2024-10-s0
+          path: struct-state
+          compression-level: 0
+  s0_202411:
+    name: path-month (2024-11-s0)
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    needs: s0_202410
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install numpy pandas pyarrow scipy numba
+      - uses: actions/download-artifact@v4
+        with:
+          name: carry-2024-10-s0
+          path: struct-state
+      - run: python struct_series.py 2024-11 0 --previous 2024-10
+        env:
+          OPENBLAS_NUM_THREADS: 1
+          OMP_NUM_THREADS: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: paths-2024-11-s0
+          path: struct-output
+          compression-level: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: carry-2024-11-s0
+          path: struct-state
+          compression-level: 0
+  s0_202412:
+    name: path-month (2024-12-s0)
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    needs: s0_202411
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install numpy pandas pyarrow scipy numba
+      - uses: actions/download-artifact@v4
+        with:
+          name: carry-2024-11-s0
+          path: struct-state
+      - run: python struct_series.py 2024-12 0 --previous 2024-11
+        env:
+          OPENBLAS_NUM_THREADS: 1
+          OMP_NUM_THREADS: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: paths-2024-12-s0
+          path: struct-output
+          compression-level: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: carry-2024-12-s0
+          path: struct-state
+          compression-level: 0
+  s0_202501:
+    name: path-month (2025-01-s0)
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    needs: s0_202412
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install numpy pandas pyarrow scipy numba
+      - uses: actions/download-artifact@v4
+        with:
+          name: carry-2024-12-s0
+          path: struct-state
+      - run: python struct_series.py 2025-01 0 --previous 2024-12
+        env:
+          OPENBLAS_NUM_THREADS: 1
+          OMP_NUM_THREADS: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: paths-2025-01-s0
+          path: struct-output
+          compression-level: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: carry-2025-01-s0
+          path: struct-state
+          compression-level: 0
+  s0_202502:
+    name: path-month (2025-02-s0)
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    needs: s0_202501
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install numpy pandas pyarrow scipy numba
+      - uses: actions/download-artifact@v4
+        with:
+          name: carry-2025-01-s0
+          path: struct-state
+      - run: python struct_series.py 2025-02 0 --previous 2025-01
+        env:
+          OPENBLAS_NUM_THREADS: 1
+          OMP_NUM_THREADS: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: paths-2025-02-s0
+          path: struct-output
+          compression-level: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: carry-2025-02-s0
+          path: struct-state
+          compression-level: 0
+  s0_202503:
+    name: path-month (2025-03-s0)
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    needs: s0_202502
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install numpy pandas pyarrow scipy numba
+      - uses: actions/download-artifact@v4
+        with:
+          name: carry-2025-02-s0
+          path: struct-state
+      - run: python struct_series.py 2025-03 0 --previous 2025-02
+        env:
+          OPENBLAS_NUM_THREADS: 1
+          OMP_NUM_THREADS: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: paths-2025-03-s0
+          path: struct-output
+          compression-level: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: carry-2025-03-s0
+          path: struct-state
+          compression-level: 0
+  s0_202504:
+    name: path-month (2025-04-s0)
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    needs: s0_202503
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install numpy pandas pyarrow scipy numba
+      - uses: actions/download-artifact@v4
+        with:
+          name: carry-2025-03-s0
+          path: struct-state
+      - run: python struct_series.py 2025-04 0 --previous 2025-03
+        env:
+          OPENBLAS_NUM_THREADS: 1
+          OMP_NUM_THREADS: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: paths-2025-04-s0
+          path: struct-output
+          compression-level: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: carry-2025-04-s0
+          path: struct-state
+          compression-level: 0
+  s0_202505:
+    name: path-month (2025-05-s0)
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    needs: s0_202504
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install numpy pandas pyarrow scipy numba
+      - uses: actions/download-artifact@v4
+        with:
+          name: carry-2025-04-s0
+          path: struct-state
+      - run: python struct_series.py 2025-05 0 --previous 2025-04
+        env:
+          OPENBLAS_NUM_THREADS: 1
+          OMP_NUM_THREADS: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: paths-2025-05-s0
+          path: struct-output
+          compression-level: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: carry-2025-05-s0
+          path: struct-state
+          compression-level: 0
+  s0_202506:
+    name: path-month (2025-06-s0)
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    needs: s0_202505
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install numpy pandas pyarrow scipy numba
+      - uses: actions/download-artifact@v4
+        with:
+          name: carry-2025-05-s0
+          path: struct-state
+      - run: python struct_series.py 2025-06 0 --previous 2025-05
+        env:
+          OPENBLAS_NUM_THREADS: 1
+          OMP_NUM_THREADS: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: paths-2025-06-s0
+          path: struct-output
+          compression-level: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: carry-2025-06-s0
+          path: struct-state
+          compression-level: 0
+  s0_202507:
+    name: path-month (2025-07-s0)
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    needs: s0_202506
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install numpy pandas pyarrow scipy numba
+      - uses: actions/download-artifact@v4
+        with:
+          name: carry-2025-06-s0
+          path: struct-state
+      - run: python struct_series.py 2025-07 0 --previous 2025-06
+        env:
+          OPENBLAS_NUM_THREADS: 1
+          OMP_NUM_THREADS: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: paths-2025-07-s0
+          path: struct-output
+          compression-level: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: carry-2025-07-s0
+          path: struct-state
+          compression-level: 0
+  s0_202508:
+    name: path-month (2025-08-s0)
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    needs: s0_202507
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install numpy pandas pyarrow scipy numba
+      - uses: actions/download-artifact@v4
+        with:
+          name: carry-2025-07-s0
+          path: struct-state
+      - run: python struct_series.py 2025-08 0 --previous 2025-07
+        env:
+          OPENBLAS_NUM_THREADS: 1
+          OMP_NUM_THREADS: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: paths-2025-08-s0
+          path: struct-output
+          compression-level: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: carry-2025-08-s0
+          path: struct-state
+          compression-level: 0
+  s0_202509:
+    name: path-month (2025-09-s0)
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    needs: s0_202508
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install numpy pandas pyarrow scipy numba
+      - uses: actions/download-artifact@v4
+        with:
+          name: carry-2025-08-s0
+          path: struct-state
+      - run: python struct_series.py 2025-09 0 --previous 2025-08
+        env:
+          OPENBLAS_NUM_THREADS: 1
+          OMP_NUM_THREADS: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: paths-2025-09-s0
+          path: struct-output
+          compression-level: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: carry-2025-09-s0
+          path: struct-state
+          compression-level: 0
+  s0_202510:
+    name: path-month (2025-10-s0)
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    needs: s0_202509
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install numpy pandas pyarrow scipy numba
+      - uses: actions/download-artifact@v4
+        with:
+          name: carry-2025-09-s0
+          path: struct-state
+      - run: python struct_series.py 2025-10 0 --previous 2025-09
+        env:
+          OPENBLAS_NUM_THREADS: 1
+          OMP_NUM_THREADS: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: paths-2025-10-s0
+          path: struct-output
+          compression-level: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: carry-2025-10-s0
+          path: struct-state
+          compression-level: 0
+  s0_202511:
+    name: path-month (2025-11-s0)
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    needs: s0_202510
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install numpy pandas pyarrow scipy numba
+      - uses: actions/download-artifact@v4
+        with:
+          name: carry-2025-10-s0
+          path: struct-state
+      - run: python struct_series.py 2025-11 0 --previous 2025-10
+        env:
+          OPENBLAS_NUM_THREADS: 1
+          OMP_NUM_THREADS: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: paths-2025-11-s0
+          path: struct-output
+          compression-level: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: carry-2025-11-s0
+          path: struct-state
+          compression-level: 0
+  s1_202405:
+    name: path-month (2024-05-s1)
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install numpy pandas pyarrow scipy numba
+      - run: python struct_series.py 2024-05 1
+        env:
+          OPENBLAS_NUM_THREADS: 1
+          OMP_NUM_THREADS: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: paths-2024-05-s1
+          path: struct-output
+          compression-level: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: carry-2024-05-s1
+          path: struct-state
+          compression-level: 0
+  s1_202406:
+    name: path-month (2024-06-s1)
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    needs: s1_202405
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install numpy pandas pyarrow scipy numba
+      - uses: actions/download-artifact@v4
+        with:
+          name: carry-2024-05-s1
+          path: struct-state
+      - run: python struct_series.py 2024-06 1 --previous 2024-05
+        env:
+          OPENBLAS_NUM_THREADS: 1
+          OMP_NUM_THREADS: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: paths-2024-06-s1
+          path: struct-output
+          compression-level: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: carry-2024-06-s1
+          path: struct-state
+          compression-level: 0
+  s1_202407:
+    name: path-month (2024-07-s1)
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    needs: s1_202406
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install numpy pandas pyarrow scipy numba
+      - uses: actions/download-artifact@v4
+        with:
+          name: carry-2024-06-s1
+          path: struct-state
+      - run: python struct_series.py 2024-07 1 --previous 2024-06
+        env:
+          OPENBLAS_NUM_THREADS: 1
+          OMP_NUM_THREADS: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: paths-2024-07-s1
+          path: struct-output
+          compression-level: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: carry-2024-07-s1
+          path: struct-state
+          compression-level: 0
+  s1_202408:
+    name: path-month (2024-08-s1)
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    needs: s1_202407
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install numpy pandas pyarrow scipy numba
+      - uses: actions/download-artifact@v4
+        with:
+          name: carry-2024-07-s1
+          path: struct-state
+      - run: python struct_series.py 2024-08 1 --previous 2024-07
+        env:
+          OPENBLAS_NUM_THREADS: 1
+          OMP_NUM_THREADS: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: paths-2024-08-s1
+          path: struct-output
+          compression-level: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: carry-2024-08-s1
+          path: struct-state
+          compression-level: 0
+  s1_202409:
+    name: path-month (2024-09-s1)
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    needs: s1_202408
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install numpy pandas pyarrow scipy numba
+      - uses: actions/download-artifact@v4
+        with:
+          name: carry-2024-08-s1
+          path: struct-state
+      - run: python struct_series.py 2024-09 1 --previous 2024-08
+        env:
+          OPENBLAS_NUM_THREADS: 1
+          OMP_NUM_THREADS: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: paths-2024-09-s1
+          path: struct-output
+          compression-level: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: carry-2024-09-s1
+          path: struct-state
+          compression-level: 0
+  s1_202410:
+    name: path-month (2024-10-s1)
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    needs: s1_202409
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install numpy pandas pyarrow scipy numba
+      - uses: actions/download-artifact@v4
+        with:
+          name: carry-2024-09-s1
+          path: struct-state
+      - run: python struct_series.py 2024-10 1 --previous 2024-09
+        env:
+          OPENBLAS_NUM_THREADS: 1
+          OMP_NUM_THREADS: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: paths-2024-10-s1
+          path: struct-output
+          compression-level: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: carry-2024-10-s1
+          path: struct-state
+          compression-level: 0
+  s1_202411:
+    name: path-month (2024-11-s1)
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    needs: s1_202410
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install numpy pandas pyarrow scipy numba
+      - uses: actions/download-artifact@v4
+        with:
+          name: carry-2024-10-s1
+          path: struct-state
+      - run: python struct_series.py 2024-11 1 --previous 2024-10
+        env:
+          OPENBLAS_NUM_THREADS: 1
+          OMP_NUM_THREADS: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: paths-2024-11-s1
+          path: struct-output
+          compression-level: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: carry-2024-11-s1
+          path: struct-state
+          compression-level: 0
+  s1_202412:
+    name: path-month (2024-12-s1)
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    needs: s1_202411
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install numpy pandas pyarrow scipy numba
+      - uses: actions/download-artifact@v4
+        with:
+          name: carry-2024-11-s1
+          path: struct-state
+      - run: python struct_series.py 2024-12 1 --previous 2024-11
+        env:
+          OPENBLAS_NUM_THREADS: 1
+          OMP_NUM_THREADS: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: paths-2024-12-s1
+          path: struct-output
+          compression-level: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: carry-2024-12-s1
+          path: struct-state
+          compression-level: 0
+  s1_202501:
+    name: path-month (2025-01-s1)
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    needs: s1_202412
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install numpy pandas pyarrow scipy numba
+      - uses: actions/download-artifact@v4
+        with:
+          name: carry-2024-12-s1
+          path: struct-state
+      - run: python struct_series.py 2025-01 1 --previous 2024-12
+        env:
+          OPENBLAS_NUM_THREADS: 1
+          OMP_NUM_THREADS: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: paths-2025-01-s1
+          path: struct-output
+          compression-level: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: carry-2025-01-s1
+          path: struct-state
+          compression-level: 0
+  s1_202502:
+    name: path-month (2025-02-s1)
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    needs: s1_202501
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install numpy pandas pyarrow scipy numba
+      - uses: actions/download-artifact@v4
+        with:
+          name: carry-2025-01-s1
+          path: struct-state
+      - run: python struct_series.py 2025-02 1 --previous 2025-01
+        env:
+          OPENBLAS_NUM_THREADS: 1
+          OMP_NUM_THREADS: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: paths-2025-02-s1
+          path: struct-output
+          compression-level: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: carry-2025-02-s1
+          path: struct-state
+          compression-level: 0
+  s1_202503:
+    name: path-month (2025-03-s1)
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    needs: s1_202502
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install numpy pandas pyarrow scipy numba
+      - uses: actions/download-artifact@v4
+        with:
+          name: carry-2025-02-s1
+          path: struct-state
+      - run: python struct_series.py 2025-03 1 --previous 2025-02
+        env:
+          OPENBLAS_NUM_THREADS: 1
+          OMP_NUM_THREADS: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: paths-2025-03-s1
+          path: struct-output
+          compression-level: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: carry-2025-03-s1
+          path: struct-state
+          compression-level: 0
+  s1_202504:
+    name: path-month (2025-04-s1)
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    needs: s1_202503
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install numpy pandas pyarrow scipy numba
+      - uses: actions/download-artifact@v4
+        with:
+          name: carry-2025-03-s1
+          path: struct-state
+      - run: python struct_series.py 2025-04 1 --previous 2025-03
+        env:
+          OPENBLAS_NUM_THREADS: 1
+          OMP_NUM_THREADS: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: paths-2025-04-s1
+          path: struct-output
+          compression-level: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: carry-2025-04-s1
+          path: struct-state
+          compression-level: 0
+  s1_202505:
+    name: path-month (2025-05-s1)
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    needs: s1_202504
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install numpy pandas pyarrow scipy numba
+      - uses: actions/download-artifact@v4
+        with:
+          name: carry-2025-04-s1
+          path: struct-state
+      - run: python struct_series.py 2025-05 1 --previous 2025-04
+        env:
+          OPENBLAS_NUM_THREADS: 1
+          OMP_NUM_THREADS: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: paths-2025-05-s1
+          path: struct-output
+          compression-level: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: carry-2025-05-s1
+          path: struct-state
+          compression-level: 0
+  s1_202506:
+    name: path-month (2025-06-s1)
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    needs: s1_202505
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install numpy pandas pyarrow scipy numba
+      - uses: actions/download-artifact@v4
+        with:
+          name: carry-2025-05-s1
+          path: struct-state
+      - run: python struct_series.py 2025-06 1 --previous 2025-05
+        env:
+          OPENBLAS_NUM_THREADS: 1
+          OMP_NUM_THREADS: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: paths-2025-06-s1
+          path: struct-output
+          compression-level: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: carry-2025-06-s1
+          path: struct-state
+          compression-level: 0
+  s1_202507:
+    name: path-month (2025-07-s1)
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    needs: s1_202506
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install numpy pandas pyarrow scipy numba
+      - uses: actions/download-artifact@v4
+        with:
+          name: carry-2025-06-s1
+          path: struct-state
+      - run: python struct_series.py 2025-07 1 --previous 2025-06
+        env:
+          OPENBLAS_NUM_THREADS: 1
+          OMP_NUM_THREADS: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: paths-2025-07-s1
+          path: struct-output
+          compression-level: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: carry-2025-07-s1
+          path: struct-state
+          compression-level: 0
+  s1_202508:
+    name: path-month (2025-08-s1)
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    needs: s1_202507
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install numpy pandas pyarrow scipy numba
+      - uses: actions/download-artifact@v4
+        with:
+          name: carry-2025-07-s1
+          path: struct-state
+      - run: python struct_series.py 2025-08 1 --previous 2025-07
+        env:
+          OPENBLAS_NUM_THREADS: 1
+          OMP_NUM_THREADS: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: paths-2025-08-s1
+          path: struct-output
+          compression-level: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: carry-2025-08-s1
+          path: struct-state
+          compression-level: 0
+  s1_202509:
+    name: path-month (2025-09-s1)
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    needs: s1_202508
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install numpy pandas pyarrow scipy numba
+      - uses: actions/download-artifact@v4
+        with:
+          name: carry-2025-08-s1
+          path: struct-state
+      - run: python struct_series.py 2025-09 1 --previous 2025-08
+        env:
+          OPENBLAS_NUM_THREADS: 1
+          OMP_NUM_THREADS: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: paths-2025-09-s1
+          path: struct-output
+          compression-level: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: carry-2025-09-s1
+          path: struct-state
+          compression-level: 0
+  s1_202510:
+    name: path-month (2025-10-s1)
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    needs: s1_202509
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install numpy pandas pyarrow scipy numba
+      - uses: actions/download-artifact@v4
+        with:
+          name: carry-2025-09-s1
+          path: struct-state
+      - run: python struct_series.py 2025-10 1 --previous 2025-09
+        env:
+          OPENBLAS_NUM_THREADS: 1
+          OMP_NUM_THREADS: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: paths-2025-10-s1
+          path: struct-output
+          compression-level: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: carry-2025-10-s1
+          path: struct-state
+          compression-level: 0
+  s1_202511:
+    name: path-month (2025-11-s1)
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    needs: s1_202510
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install numpy pandas pyarrow scipy numba
+      - uses: actions/download-artifact@v4
+        with:
+          name: carry-2025-10-s1
+          path: struct-state
+      - run: python struct_series.py 2025-11 1 --previous 2025-10
+        env:
+          OPENBLAS_NUM_THREADS: 1
+          OMP_NUM_THREADS: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: paths-2025-11-s1
+          path: struct-output
+          compression-level: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: carry-2025-11-s1
+          path: struct-state
+          compression-level: 0

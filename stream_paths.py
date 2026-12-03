@@ -7,11 +7,24 @@ from tree_exits import make_tree,exits_for,replay_events
 from ingest import SEAL
 
 COLUMNS="exit_code signal_sec entry_ts exit_ts side entry_px exit_px gross_bp slippage_bp exit_reason mfe_bp mae_bp".split()
-EXITS=["E1_25","E1_40","E1_60","E2","E3"]+[f"BE_{x}_{t}" for x in (16,20,30,50,100) for t in (30,50,100,200)]
+EXITS=["E1_25","E1_40","E1_60","E2","E3"]+[f"BE_{x}_{t}" for x in (16,20,30,50,100) for t in (30,50,100,200)]+["E4_1","E4_4","E4_16","E4_64"]
 
 def initial():
     return {"next_day":None,"open":{},"free":{},"waiting":{},"prior_flow":None,"prior_leader":None,
             "first_follower":None,"gap_censored":0,"collisions":0,"seal_pending":0}
+
+def outstanding(state):
+    return {"structural_open":len(state["open"]), "fixed_open":len(state.get("fixed_open",{})),
+            "delayed_signals":sum(len(rows) for rows in state["waiting"].values())}
+
+def censor_gap(state):
+    current=outstanding(state)
+    counters={name:state.get(name,0) for name in ("collisions","seal_pending")}
+    counters.update({"gap_"+name:state.get("gap_"+name,0)+value for name,value in current.items()})
+    counters["gap_censored"]=state.get("gap_censored",0)+current["structural_open"]+current["fixed_open"]
+    state.clear()
+    state.update(initial())
+    state.update(counters)
 
 def records_at(lc,base,day):
     ev=eventset(lc,base,day);out={}
@@ -30,15 +43,13 @@ def records_at(lc,base,day):
             out[w,r]=table.loc[~ties,["sec","side","origin","cross","move"]].to_numpy(dtype=float)
     return out,collision_count
 
-def step(day,lf,ff,nextff,state,branch="all",spot_strict=False):
+def step(day,lf,ff,nextff,state,branch="crossing",spot_strict=False):
     """Yield outcomes from entries and carried states. Caller supplies complete adjacent raw days only."""
     from math import isfinite
     if state["next_day"] is not None and state["next_day"]!=day:
-        lost=state["gap_censored"]+len(state["open"]);collisions=state["collisions"]
-        state.clear();state.update(initial());state["gap_censored"]=lost;state["collisions"]=collisions
+        censor_gap(state)
     if lf.empty or ff.empty:
-        state["gap_censored"]+=len(state["open"])
-        state["open"].clear();state["waiting"].clear();state["next_day"]=None
+        censor_gap(state)
         return
     base=day-121;end=day+86400
     prior=state["prior_leader"]
@@ -63,6 +74,8 @@ def step(day,lf,ff,nextff,state,branch="all",spot_strict=False):
     prevff=state["first_follower"]
     parts=[x for x in (prevff,ff,nextff) if x is not None and len(x)]
     fills=pd.concat(parts,ignore_index=True)
+    atime=fills.sec.to_numpy(np.int64)*1000+fills.first_ms.to_numpy(np.int64)
+    fixed_arrays=(atime,fills.o.to_numpy(float),fills.h.to_numpy(float),fills.l.to_numpy(float),fills.c.to_numpy(float),fills.last_ms.to_numpy(np.int64))
     state["first_follower"]=ff.tail(3).copy()
     sec_ff=ff.sec.to_numpy(np.int64)
     for (w,r),today in signals.items():
@@ -70,11 +83,27 @@ def step(day,lf,ff,nextff,state,branch="all",spot_strict=False):
         for delay in (1,2,5):
             key=w,r,delay
             free=state["free"].setdefault(key,np.full(25,-1,np.int64))
+            fixed_free=state.setdefault("fixed_free",{}).setdefault(key,np.full(4,-1,np.int64))
+            fixed_open=state.setdefault("fixed_open",{})
             wait=state["waiting"].get(key,np.empty((0,5)))
             allsig=np.concatenate([wait,today]) if len(wait) else today
             sec=allsig[:,0].astype(np.int64);sd=allsig[:,1].astype(np.int8);origin=allsig[:,2]
             # E2 observes matching-direction episodes on the new day even when a carried position opened earlier.
             out=[];still={}
+            for h in range(4):
+                prevpos=fixed_open.pop((key,h),None)
+                if prevpos is None:continue
+                osig,oe,oside,opx,osl,due,oldhi,oldlo=prevpos
+                j=np.searchsorted(ft,due);xt=-1;xp=opx;reason=1
+                if j<len(ft):xt=ft[j];xp=op[j]
+                elif seal>=0:xt=seal;xp=cl[-1];reason=6
+                highs=ff.h.to_numpy()[:j];lows=ff.l.to_numpy()[:j]
+                excursion=[oldhi,oldlo,oside*(xp/opx-1)*10000]
+                if j:excursion.extend([oside*(highs.max()/opx-1)*10000,oside*(lows.min()/opx-1)*10000])
+                if xt>=0:
+                    out.append((25+h,osig,oe,xt,oside,opx,xp,oside*(xp/opx-1)*10000,osl,reason,max(excursion),min(excursion)))
+                    fixed_free[h]=xt
+                else:fixed_open[key,h]=(osig,oe,oside,opx,osl,due,max(excursion),min(excursion))
             for k in range(25):
                 pos=state["open"].pop((key,k),None)
                 if pos is None:continue
@@ -121,6 +150,14 @@ def step(day,lf,ff,nextff,state,branch="all",spot_strict=False):
                     row=np.searchsorted(sec_ff,et[ix]//1000)
                     assert np.all(row<len(ft)) and (sec_ff[row]==et[ix]//1000).all()
                     sl=2+np.maximum(2.,sd[ix]*(third[ix]/ref[ix]-1)*10000)
+                    from fixed_paths import evaluate as fixed_eval
+                    fixed,unclosed=fixed_eval(sec[ix],sd[ix],ordrow[ix],et[ix],ep[ix],sl,*fixed_arrays,fixed_free,seal)
+                    if len(fixed):out.extend(fixed)
+                    for h,pending_fixed in enumerate(unclosed):
+                        if pending_fixed[0]>=0:
+                            j=int(pending_fixed[0]);i=ix[j]
+                            fixed_open[key,h]=(int(sec[i]),int(et[i]),int(sd[i]),float(ep[i]),float(sl[j]),int(pending_fixed[1]),
+                                             float(pending_fixed[2]),float(pending_fixed[3]))
                     completed,pending=replay_events(ft,op,cl,hi,neglo,lu,ld,base,lendes,flowup,flowdown,sec[ix],sd[ix],origin[ix],
                         opposite[ix],row,et[ix],ep[ix],sl,np.ones(len(ix),np.bool_),free,seal,nextts,nextpx)
                     for k,p in enumerate(pending):

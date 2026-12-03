@@ -26,7 +26,7 @@ def censor_gap(state):
     state.update(initial())
     state.update(counters)
 
-def records_at(lc,base,day):
+def records_at(lc,base,day,context=None):
     ev=eventset(lc,base,day);out={}
     collision_count=0
     for w in (5,15,60):
@@ -35,12 +35,21 @@ def records_at(lc,base,day):
             for side in (-1,1):
                 ix,origin,edge,mv=ev[w,r,side]
                 if len(ix):
-                    parts.append(pd.DataFrame({"sec":ix+base,"side":np.int8(side),"origin":lc[origin],"cross":edge.astype(bool),"move":mv}))
+                    parts.append(pd.DataFrame({"sec":ix+base,"side":np.int8(side),"origin":lc[origin],"onset":origin+base,"cross":edge.astype(bool),"move":mv}))
             if not parts:out[w,r]=np.empty((0,5));continue
             table=pd.concat(parts,ignore_index=True).sort_values(["sec","move"],ascending=[True,False])
             ties=table.sec.duplicated(keep=False);collision_count+=int(ties.sum()//2)
             # Structural primary is direction-unambiguous. Both signs remain in descriptive analysis.
             out[w,r]=table.loc[~ties,["sec","side","origin","cross","move"]].to_numpy(dtype=float)
+            if context is not None:
+                follower,available,profiles,only_cross=context
+                keep=~ties & table.cross if only_cross else ~ties
+                t=table.loc[keep,["sec","side","onset"]].to_numpy(np.int64)
+                if len(t):
+                    ix=t[:,0]-base;start=t[:,2]-base
+                    signed=t[:,1]*(follower[ix]/follower[start]-1)*10000
+                    for (sig,sd,_),fresh,value in zip(t,available[ix],signed):
+                        profiles[w,r,int(sig),int(sd)]=(int(fresh),float(value))
     return out,collision_count
 
 def step(day,lf,ff,nextff,state,branch="crossing",spot_strict=False):
@@ -56,7 +65,15 @@ def step(day,lf,ff,nextff,state,branch="crossing",spot_strict=False):
     # Preserve the last occupied leader print even if it is older than the warm-up interval.
     both=pd.concat([prior,lf],ignore_index=True) if prior is not None else lf
     lc=dense(both,base,end)
-    signals,collision=records_at(lc,base,day)
+    fp=state.get("profile_follower")
+    ff_history=pd.concat([fp,ff],ignore_index=True) if fp is not None else ff
+    fc=dense(ff_history,base,end)
+    available=np.zeros(len(fc),dtype=bool)
+    observed=ff.sec.to_numpy(np.int64)-base
+    available[observed]=True
+    state["profile_follower"]=ff_history[["sec","c"]].tail(122).copy()
+    profiles=state.setdefault("signal_profiles",{})
+    signals,collision=records_at(lc,base,day,(fc,available,profiles,branch=="crossing"))
     state["collisions"]+=collision
     state["prior_leader"]=both.loc[both.sec<end].tail(122).copy()
     ft=ff.sec.to_numpy(np.int64)*1000+ff.first_ms.to_numpy(np.int64)
@@ -172,6 +189,16 @@ def step(day,lf,ff,nextff,state,branch="crossing",spot_strict=False):
                 assert (results.exit_ts>=results.entry_ts).all() and (results.entry_ts>=results.signal_sec*1000+999+delay*1000).all()
                 assert int(results.exit_ts.max())<=SEAL
                 results["window"]=np.int8(w);results["threshold"]=np.int8(r);results["delay"]=np.int8(delay)
+                keys=zip(results.signal_sec.to_numpy(),results.side.to_numpy())
+                tags=np.array([profiles.get((w,r,int(s),int(d)),(-1,np.nan)) for s,d in keys])
+                results["fresh_signal"]=tags[:,0].astype("int8");results["already_bp"]=tags[:,1].astype("float32")
                 yield results
+    alive=set()
+    for book in (state["open"],state.get("fixed_open",{})):
+        for ((w,r,delay),exit_id),pos in book.items():
+            alive.add((w,r,int(pos[0]),int(pos[2])))
+    for (w,r,delay),signals_next in state["waiting"].items():
+        alive.update((w,r,int(row[0]),int(row[1])) for row in signals_next)
+    state["signal_profiles"]={key:profiles[key] for key in alive if key in profiles}
     state["next_day"]=end
 

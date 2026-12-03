@@ -60,7 +60,11 @@ def funding_tape(s,month):
     if not p.exists():get(f"https://data.binance.vision/data/futures/um/monthly/fundingRate/{s}/{name}",p)
     frame=pd.read_csv(p)
     assert frame.calc_time.max()<=SEAL
-    return list(zip(frame.calc_time.astype("int64").tolist(),frame.last_funding_rate.astype(float).tolist()))
+    observations=list(zip(frame.calc_time.astype("int64").tolist(),frame.last_funding_rate.astype(float).tolist()))
+    if "funding_interval_hours" in frame.columns:
+        from settlement_calendar import missing_between
+        observations.extend((ts,np.nan) for ts in missing_between(frame.calc_time,frame.funding_interval_hours))
+    return sorted(observations)
 
 def mark_tape(s,month,day):
     interval="daily" if month=="2025-11" else "monthly"

@@ -1,17 +1,82 @@
 name: Chronological monthly path receipts
 on: workflow_dispatch
 jobs:
+  overview:
+    name: verified overview
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install duckdb pandas pyarrow scipy
+      - run: python rapid_overview.py
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: h7-overview
+          path: overview
+      - id: folds
+        run: python wave_rollup.py
+        continue-on-error: true
+      - uses: actions/upload-artifact@v4
+        if: steps.folds.outcome == 'success'
+        with:
+          name: h7-folds
+          path: fold-results
+  s0_202001:
+    name: path-month (2020-01-s0)
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    needs: overview
+    if: always() && !cancelled()
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install numpy pandas pyarrow scipy numba duckdb
+      - run: python struct_series.py 2020-01 0
+        env:
+          OPENBLAS_NUM_THREADS: 1
+          OMP_NUM_THREADS: 1
+      - run: python struct_summary.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: funded-2020-01-s0
+          path: path-summary
+          compression-level: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: paths-2020-01-s0
+          path: struct-output
+          compression-level: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: carry-2020-01-s0
+          path: struct-state
+          compression-level: 0
   s0_202405:
     name: path-month (2024-05-s0)
     runs-on: ubuntu-latest
     timeout-minutes: 350
+    needs: s0_202001
     steps:
       - uses: actions/checkout@v4
-      - run: pip install numpy pandas pyarrow scipy numba
-      - run: python struct_series.py 2024-05 0
+      - run: pip install numpy pandas pyarrow scipy numba duckdb
+      - uses: actions/download-artifact@v4
+        with:
+          name: carry-2020-01-s0
+          path: struct-state
+      - run: python struct_series.py 2024-05 0 --previous 2020-01
         env:
           OPENBLAS_NUM_THREADS: 1
           OMP_NUM_THREADS: 1
+      - run: python struct_summary.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: funded-2024-05-s0
+          path: path-summary
+          compression-level: 1
       - uses: actions/upload-artifact@v4
         with:
           name: paths-2024-05-s0
@@ -29,7 +94,7 @@ jobs:
     needs: s0_202405
     steps:
       - uses: actions/checkout@v4
-      - run: pip install numpy pandas pyarrow scipy numba
+      - run: pip install numpy pandas pyarrow scipy numba duckdb
       - uses: actions/download-artifact@v4
         with:
           name: carry-2024-05-s0
@@ -38,6 +103,12 @@ jobs:
         env:
           OPENBLAS_NUM_THREADS: 1
           OMP_NUM_THREADS: 1
+      - run: python struct_summary.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: funded-2024-06-s0
+          path: path-summary
+          compression-level: 1
       - uses: actions/upload-artifact@v4
         with:
           name: paths-2024-06-s0
@@ -55,7 +126,7 @@ jobs:
     needs: s0_202406
     steps:
       - uses: actions/checkout@v4
-      - run: pip install numpy pandas pyarrow scipy numba
+      - run: pip install numpy pandas pyarrow scipy numba duckdb
       - uses: actions/download-artifact@v4
         with:
           name: carry-2024-06-s0
@@ -64,6 +135,12 @@ jobs:
         env:
           OPENBLAS_NUM_THREADS: 1
           OMP_NUM_THREADS: 1
+      - run: python struct_summary.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: funded-2024-07-s0
+          path: path-summary
+          compression-level: 1
       - uses: actions/upload-artifact@v4
         with:
           name: paths-2024-07-s0
@@ -81,7 +158,7 @@ jobs:
     needs: s0_202407
     steps:
       - uses: actions/checkout@v4
-      - run: pip install numpy pandas pyarrow scipy numba
+      - run: pip install numpy pandas pyarrow scipy numba duckdb
       - uses: actions/download-artifact@v4
         with:
           name: carry-2024-07-s0
@@ -90,6 +167,12 @@ jobs:
         env:
           OPENBLAS_NUM_THREADS: 1
           OMP_NUM_THREADS: 1
+      - run: python struct_summary.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: funded-2024-08-s0
+          path: path-summary
+          compression-level: 1
       - uses: actions/upload-artifact@v4
         with:
           name: paths-2024-08-s0
@@ -107,7 +190,7 @@ jobs:
     needs: s0_202408
     steps:
       - uses: actions/checkout@v4
-      - run: pip install numpy pandas pyarrow scipy numba
+      - run: pip install numpy pandas pyarrow scipy numba duckdb
       - uses: actions/download-artifact@v4
         with:
           name: carry-2024-08-s0
@@ -116,6 +199,12 @@ jobs:
         env:
           OPENBLAS_NUM_THREADS: 1
           OMP_NUM_THREADS: 1
+      - run: python struct_summary.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: funded-2024-09-s0
+          path: path-summary
+          compression-level: 1
       - uses: actions/upload-artifact@v4
         with:
           name: paths-2024-09-s0
@@ -133,7 +222,7 @@ jobs:
     needs: s0_202409
     steps:
       - uses: actions/checkout@v4
-      - run: pip install numpy pandas pyarrow scipy numba
+      - run: pip install numpy pandas pyarrow scipy numba duckdb
       - uses: actions/download-artifact@v4
         with:
           name: carry-2024-09-s0
@@ -142,6 +231,12 @@ jobs:
         env:
           OPENBLAS_NUM_THREADS: 1
           OMP_NUM_THREADS: 1
+      - run: python struct_summary.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: funded-2024-10-s0
+          path: path-summary
+          compression-level: 1
       - uses: actions/upload-artifact@v4
         with:
           name: paths-2024-10-s0
@@ -159,7 +254,7 @@ jobs:
     needs: s0_202410
     steps:
       - uses: actions/checkout@v4
-      - run: pip install numpy pandas pyarrow scipy numba
+      - run: pip install numpy pandas pyarrow scipy numba duckdb
       - uses: actions/download-artifact@v4
         with:
           name: carry-2024-10-s0
@@ -168,6 +263,12 @@ jobs:
         env:
           OPENBLAS_NUM_THREADS: 1
           OMP_NUM_THREADS: 1
+      - run: python struct_summary.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: funded-2024-11-s0
+          path: path-summary
+          compression-level: 1
       - uses: actions/upload-artifact@v4
         with:
           name: paths-2024-11-s0
@@ -185,7 +286,7 @@ jobs:
     needs: s0_202411
     steps:
       - uses: actions/checkout@v4
-      - run: pip install numpy pandas pyarrow scipy numba
+      - run: pip install numpy pandas pyarrow scipy numba duckdb
       - uses: actions/download-artifact@v4
         with:
           name: carry-2024-11-s0
@@ -194,6 +295,12 @@ jobs:
         env:
           OPENBLAS_NUM_THREADS: 1
           OMP_NUM_THREADS: 1
+      - run: python struct_summary.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: funded-2024-12-s0
+          path: path-summary
+          compression-level: 1
       - uses: actions/upload-artifact@v4
         with:
           name: paths-2024-12-s0
@@ -211,7 +318,7 @@ jobs:
     needs: s0_202412
     steps:
       - uses: actions/checkout@v4
-      - run: pip install numpy pandas pyarrow scipy numba
+      - run: pip install numpy pandas pyarrow scipy numba duckdb
       - uses: actions/download-artifact@v4
         with:
           name: carry-2024-12-s0
@@ -220,6 +327,12 @@ jobs:
         env:
           OPENBLAS_NUM_THREADS: 1
           OMP_NUM_THREADS: 1
+      - run: python struct_summary.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: funded-2025-01-s0
+          path: path-summary
+          compression-level: 1
       - uses: actions/upload-artifact@v4
         with:
           name: paths-2025-01-s0
@@ -237,7 +350,7 @@ jobs:
     needs: s0_202501
     steps:
       - uses: actions/checkout@v4
-      - run: pip install numpy pandas pyarrow scipy numba
+      - run: pip install numpy pandas pyarrow scipy numba duckdb
       - uses: actions/download-artifact@v4
         with:
           name: carry-2025-01-s0
@@ -246,6 +359,12 @@ jobs:
         env:
           OPENBLAS_NUM_THREADS: 1
           OMP_NUM_THREADS: 1
+      - run: python struct_summary.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: funded-2025-02-s0
+          path: path-summary
+          compression-level: 1
       - uses: actions/upload-artifact@v4
         with:
           name: paths-2025-02-s0
@@ -263,7 +382,7 @@ jobs:
     needs: s0_202502
     steps:
       - uses: actions/checkout@v4
-      - run: pip install numpy pandas pyarrow scipy numba
+      - run: pip install numpy pandas pyarrow scipy numba duckdb
       - uses: actions/download-artifact@v4
         with:
           name: carry-2025-02-s0
@@ -272,6 +391,12 @@ jobs:
         env:
           OPENBLAS_NUM_THREADS: 1
           OMP_NUM_THREADS: 1
+      - run: python struct_summary.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: funded-2025-03-s0
+          path: path-summary
+          compression-level: 1
       - uses: actions/upload-artifact@v4
         with:
           name: paths-2025-03-s0
@@ -289,7 +414,7 @@ jobs:
     needs: s0_202503
     steps:
       - uses: actions/checkout@v4
-      - run: pip install numpy pandas pyarrow scipy numba
+      - run: pip install numpy pandas pyarrow scipy numba duckdb
       - uses: actions/download-artifact@v4
         with:
           name: carry-2025-03-s0
@@ -298,6 +423,12 @@ jobs:
         env:
           OPENBLAS_NUM_THREADS: 1
           OMP_NUM_THREADS: 1
+      - run: python struct_summary.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: funded-2025-04-s0
+          path: path-summary
+          compression-level: 1
       - uses: actions/upload-artifact@v4
         with:
           name: paths-2025-04-s0
@@ -315,7 +446,7 @@ jobs:
     needs: s0_202504
     steps:
       - uses: actions/checkout@v4
-      - run: pip install numpy pandas pyarrow scipy numba
+      - run: pip install numpy pandas pyarrow scipy numba duckdb
       - uses: actions/download-artifact@v4
         with:
           name: carry-2025-04-s0
@@ -324,6 +455,12 @@ jobs:
         env:
           OPENBLAS_NUM_THREADS: 1
           OMP_NUM_THREADS: 1
+      - run: python struct_summary.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: funded-2025-05-s0
+          path: path-summary
+          compression-level: 1
       - uses: actions/upload-artifact@v4
         with:
           name: paths-2025-05-s0
@@ -341,7 +478,7 @@ jobs:
     needs: s0_202505
     steps:
       - uses: actions/checkout@v4
-      - run: pip install numpy pandas pyarrow scipy numba
+      - run: pip install numpy pandas pyarrow scipy numba duckdb
       - uses: actions/download-artifact@v4
         with:
           name: carry-2025-05-s0
@@ -350,6 +487,12 @@ jobs:
         env:
           OPENBLAS_NUM_THREADS: 1
           OMP_NUM_THREADS: 1
+      - run: python struct_summary.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: funded-2025-06-s0
+          path: path-summary
+          compression-level: 1
       - uses: actions/upload-artifact@v4
         with:
           name: paths-2025-06-s0
@@ -367,7 +510,7 @@ jobs:
     needs: s0_202506
     steps:
       - uses: actions/checkout@v4
-      - run: pip install numpy pandas pyarrow scipy numba
+      - run: pip install numpy pandas pyarrow scipy numba duckdb
       - uses: actions/download-artifact@v4
         with:
           name: carry-2025-06-s0
@@ -376,6 +519,12 @@ jobs:
         env:
           OPENBLAS_NUM_THREADS: 1
           OMP_NUM_THREADS: 1
+      - run: python struct_summary.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: funded-2025-07-s0
+          path: path-summary
+          compression-level: 1
       - uses: actions/upload-artifact@v4
         with:
           name: paths-2025-07-s0
@@ -393,7 +542,7 @@ jobs:
     needs: s0_202507
     steps:
       - uses: actions/checkout@v4
-      - run: pip install numpy pandas pyarrow scipy numba
+      - run: pip install numpy pandas pyarrow scipy numba duckdb
       - uses: actions/download-artifact@v4
         with:
           name: carry-2025-07-s0
@@ -402,6 +551,12 @@ jobs:
         env:
           OPENBLAS_NUM_THREADS: 1
           OMP_NUM_THREADS: 1
+      - run: python struct_summary.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: funded-2025-08-s0
+          path: path-summary
+          compression-level: 1
       - uses: actions/upload-artifact@v4
         with:
           name: paths-2025-08-s0
@@ -419,7 +574,7 @@ jobs:
     needs: s0_202508
     steps:
       - uses: actions/checkout@v4
-      - run: pip install numpy pandas pyarrow scipy numba
+      - run: pip install numpy pandas pyarrow scipy numba duckdb
       - uses: actions/download-artifact@v4
         with:
           name: carry-2025-08-s0
@@ -428,6 +583,12 @@ jobs:
         env:
           OPENBLAS_NUM_THREADS: 1
           OMP_NUM_THREADS: 1
+      - run: python struct_summary.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: funded-2025-09-s0
+          path: path-summary
+          compression-level: 1
       - uses: actions/upload-artifact@v4
         with:
           name: paths-2025-09-s0
@@ -445,7 +606,7 @@ jobs:
     needs: s0_202509
     steps:
       - uses: actions/checkout@v4
-      - run: pip install numpy pandas pyarrow scipy numba
+      - run: pip install numpy pandas pyarrow scipy numba duckdb
       - uses: actions/download-artifact@v4
         with:
           name: carry-2025-09-s0
@@ -454,6 +615,12 @@ jobs:
         env:
           OPENBLAS_NUM_THREADS: 1
           OMP_NUM_THREADS: 1
+      - run: python struct_summary.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: funded-2025-10-s0
+          path: path-summary
+          compression-level: 1
       - uses: actions/upload-artifact@v4
         with:
           name: paths-2025-10-s0
@@ -471,7 +638,7 @@ jobs:
     needs: s0_202510
     steps:
       - uses: actions/checkout@v4
-      - run: pip install numpy pandas pyarrow scipy numba
+      - run: pip install numpy pandas pyarrow scipy numba duckdb
       - uses: actions/download-artifact@v4
         with:
           name: carry-2025-10-s0
@@ -480,6 +647,12 @@ jobs:
         env:
           OPENBLAS_NUM_THREADS: 1
           OMP_NUM_THREADS: 1
+      - run: python struct_summary.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: funded-2025-11-s0
+          path: path-summary
+          compression-level: 1
       - uses: actions/upload-artifact@v4
         with:
           name: paths-2025-11-s0
@@ -490,17 +663,73 @@ jobs:
           name: carry-2025-11-s0
           path: struct-state
           compression-level: 0
-  s1_202405:
-    name: path-month (2024-05-s1)
+  backfill_202001:
+    name: measure (2020-01)
     runs-on: ubuntu-latest
     timeout-minutes: 350
     steps:
       - uses: actions/checkout@v4
       - run: pip install numpy pandas pyarrow scipy numba
-      - run: python struct_series.py 2024-05 1
+      - run: python remote_month.py 2020-01
         env:
           OPENBLAS_NUM_THREADS: 1
           OMP_NUM_THREADS: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: research-2020-01
+          path: research-output
+          compression-level: 1
+  s1_202001:
+    name: path-month (2020-01-s1)
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    needs: backfill_202001
+    if: always() && !cancelled()
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install numpy pandas pyarrow scipy numba duckdb
+      - run: python struct_series.py 2020-01 1
+        env:
+          OPENBLAS_NUM_THREADS: 1
+          OMP_NUM_THREADS: 1
+      - run: python struct_summary.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: funded-2020-01-s1
+          path: path-summary
+          compression-level: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: paths-2020-01-s1
+          path: struct-output
+          compression-level: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: carry-2020-01-s1
+          path: struct-state
+          compression-level: 0
+  s1_202405:
+    name: path-month (2024-05-s1)
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    needs: s1_202001
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install numpy pandas pyarrow scipy numba duckdb
+      - uses: actions/download-artifact@v4
+        with:
+          name: carry-2020-01-s1
+          path: struct-state
+      - run: python struct_series.py 2024-05 1 --previous 2020-01
+        env:
+          OPENBLAS_NUM_THREADS: 1
+          OMP_NUM_THREADS: 1
+      - run: python struct_summary.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: funded-2024-05-s1
+          path: path-summary
+          compression-level: 1
       - uses: actions/upload-artifact@v4
         with:
           name: paths-2024-05-s1
@@ -518,7 +747,7 @@ jobs:
     needs: s1_202405
     steps:
       - uses: actions/checkout@v4
-      - run: pip install numpy pandas pyarrow scipy numba
+      - run: pip install numpy pandas pyarrow scipy numba duckdb
       - uses: actions/download-artifact@v4
         with:
           name: carry-2024-05-s1
@@ -527,6 +756,12 @@ jobs:
         env:
           OPENBLAS_NUM_THREADS: 1
           OMP_NUM_THREADS: 1
+      - run: python struct_summary.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: funded-2024-06-s1
+          path: path-summary
+          compression-level: 1
       - uses: actions/upload-artifact@v4
         with:
           name: paths-2024-06-s1
@@ -544,7 +779,7 @@ jobs:
     needs: s1_202406
     steps:
       - uses: actions/checkout@v4
-      - run: pip install numpy pandas pyarrow scipy numba
+      - run: pip install numpy pandas pyarrow scipy numba duckdb
       - uses: actions/download-artifact@v4
         with:
           name: carry-2024-06-s1
@@ -553,6 +788,12 @@ jobs:
         env:
           OPENBLAS_NUM_THREADS: 1
           OMP_NUM_THREADS: 1
+      - run: python struct_summary.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: funded-2024-07-s1
+          path: path-summary
+          compression-level: 1
       - uses: actions/upload-artifact@v4
         with:
           name: paths-2024-07-s1
@@ -570,7 +811,7 @@ jobs:
     needs: s1_202407
     steps:
       - uses: actions/checkout@v4
-      - run: pip install numpy pandas pyarrow scipy numba
+      - run: pip install numpy pandas pyarrow scipy numba duckdb
       - uses: actions/download-artifact@v4
         with:
           name: carry-2024-07-s1
@@ -579,6 +820,12 @@ jobs:
         env:
           OPENBLAS_NUM_THREADS: 1
           OMP_NUM_THREADS: 1
+      - run: python struct_summary.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: funded-2024-08-s1
+          path: path-summary
+          compression-level: 1
       - uses: actions/upload-artifact@v4
         with:
           name: paths-2024-08-s1
@@ -596,7 +843,7 @@ jobs:
     needs: s1_202408
     steps:
       - uses: actions/checkout@v4
-      - run: pip install numpy pandas pyarrow scipy numba
+      - run: pip install numpy pandas pyarrow scipy numba duckdb
       - uses: actions/download-artifact@v4
         with:
           name: carry-2024-08-s1
@@ -605,6 +852,12 @@ jobs:
         env:
           OPENBLAS_NUM_THREADS: 1
           OMP_NUM_THREADS: 1
+      - run: python struct_summary.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: funded-2024-09-s1
+          path: path-summary
+          compression-level: 1
       - uses: actions/upload-artifact@v4
         with:
           name: paths-2024-09-s1
@@ -622,7 +875,7 @@ jobs:
     needs: s1_202409
     steps:
       - uses: actions/checkout@v4
-      - run: pip install numpy pandas pyarrow scipy numba
+      - run: pip install numpy pandas pyarrow scipy numba duckdb
       - uses: actions/download-artifact@v4
         with:
           name: carry-2024-09-s1
@@ -631,6 +884,12 @@ jobs:
         env:
           OPENBLAS_NUM_THREADS: 1
           OMP_NUM_THREADS: 1
+      - run: python struct_summary.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: funded-2024-10-s1
+          path: path-summary
+          compression-level: 1
       - uses: actions/upload-artifact@v4
         with:
           name: paths-2024-10-s1
@@ -648,7 +907,7 @@ jobs:
     needs: s1_202410
     steps:
       - uses: actions/checkout@v4
-      - run: pip install numpy pandas pyarrow scipy numba
+      - run: pip install numpy pandas pyarrow scipy numba duckdb
       - uses: actions/download-artifact@v4
         with:
           name: carry-2024-10-s1
@@ -657,6 +916,12 @@ jobs:
         env:
           OPENBLAS_NUM_THREADS: 1
           OMP_NUM_THREADS: 1
+      - run: python struct_summary.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: funded-2024-11-s1
+          path: path-summary
+          compression-level: 1
       - uses: actions/upload-artifact@v4
         with:
           name: paths-2024-11-s1
@@ -674,7 +939,7 @@ jobs:
     needs: s1_202411
     steps:
       - uses: actions/checkout@v4
-      - run: pip install numpy pandas pyarrow scipy numba
+      - run: pip install numpy pandas pyarrow scipy numba duckdb
       - uses: actions/download-artifact@v4
         with:
           name: carry-2024-11-s1
@@ -683,6 +948,12 @@ jobs:
         env:
           OPENBLAS_NUM_THREADS: 1
           OMP_NUM_THREADS: 1
+      - run: python struct_summary.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: funded-2024-12-s1
+          path: path-summary
+          compression-level: 1
       - uses: actions/upload-artifact@v4
         with:
           name: paths-2024-12-s1
@@ -700,7 +971,7 @@ jobs:
     needs: s1_202412
     steps:
       - uses: actions/checkout@v4
-      - run: pip install numpy pandas pyarrow scipy numba
+      - run: pip install numpy pandas pyarrow scipy numba duckdb
       - uses: actions/download-artifact@v4
         with:
           name: carry-2024-12-s1
@@ -709,6 +980,12 @@ jobs:
         env:
           OPENBLAS_NUM_THREADS: 1
           OMP_NUM_THREADS: 1
+      - run: python struct_summary.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: funded-2025-01-s1
+          path: path-summary
+          compression-level: 1
       - uses: actions/upload-artifact@v4
         with:
           name: paths-2025-01-s1
@@ -726,7 +1003,7 @@ jobs:
     needs: s1_202501
     steps:
       - uses: actions/checkout@v4
-      - run: pip install numpy pandas pyarrow scipy numba
+      - run: pip install numpy pandas pyarrow scipy numba duckdb
       - uses: actions/download-artifact@v4
         with:
           name: carry-2025-01-s1
@@ -735,6 +1012,12 @@ jobs:
         env:
           OPENBLAS_NUM_THREADS: 1
           OMP_NUM_THREADS: 1
+      - run: python struct_summary.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: funded-2025-02-s1
+          path: path-summary
+          compression-level: 1
       - uses: actions/upload-artifact@v4
         with:
           name: paths-2025-02-s1
@@ -752,7 +1035,7 @@ jobs:
     needs: s1_202502
     steps:
       - uses: actions/checkout@v4
-      - run: pip install numpy pandas pyarrow scipy numba
+      - run: pip install numpy pandas pyarrow scipy numba duckdb
       - uses: actions/download-artifact@v4
         with:
           name: carry-2025-02-s1
@@ -761,6 +1044,12 @@ jobs:
         env:
           OPENBLAS_NUM_THREADS: 1
           OMP_NUM_THREADS: 1
+      - run: python struct_summary.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: funded-2025-03-s1
+          path: path-summary
+          compression-level: 1
       - uses: actions/upload-artifact@v4
         with:
           name: paths-2025-03-s1
@@ -778,7 +1067,7 @@ jobs:
     needs: s1_202503
     steps:
       - uses: actions/checkout@v4
-      - run: pip install numpy pandas pyarrow scipy numba
+      - run: pip install numpy pandas pyarrow scipy numba duckdb
       - uses: actions/download-artifact@v4
         with:
           name: carry-2025-03-s1
@@ -787,6 +1076,12 @@ jobs:
         env:
           OPENBLAS_NUM_THREADS: 1
           OMP_NUM_THREADS: 1
+      - run: python struct_summary.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: funded-2025-04-s1
+          path: path-summary
+          compression-level: 1
       - uses: actions/upload-artifact@v4
         with:
           name: paths-2025-04-s1
@@ -804,7 +1099,7 @@ jobs:
     needs: s1_202504
     steps:
       - uses: actions/checkout@v4
-      - run: pip install numpy pandas pyarrow scipy numba
+      - run: pip install numpy pandas pyarrow scipy numba duckdb
       - uses: actions/download-artifact@v4
         with:
           name: carry-2025-04-s1
@@ -813,6 +1108,12 @@ jobs:
         env:
           OPENBLAS_NUM_THREADS: 1
           OMP_NUM_THREADS: 1
+      - run: python struct_summary.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: funded-2025-05-s1
+          path: path-summary
+          compression-level: 1
       - uses: actions/upload-artifact@v4
         with:
           name: paths-2025-05-s1
@@ -830,7 +1131,7 @@ jobs:
     needs: s1_202505
     steps:
       - uses: actions/checkout@v4
-      - run: pip install numpy pandas pyarrow scipy numba
+      - run: pip install numpy pandas pyarrow scipy numba duckdb
       - uses: actions/download-artifact@v4
         with:
           name: carry-2025-05-s1
@@ -839,6 +1140,12 @@ jobs:
         env:
           OPENBLAS_NUM_THREADS: 1
           OMP_NUM_THREADS: 1
+      - run: python struct_summary.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: funded-2025-06-s1
+          path: path-summary
+          compression-level: 1
       - uses: actions/upload-artifact@v4
         with:
           name: paths-2025-06-s1
@@ -856,7 +1163,7 @@ jobs:
     needs: s1_202506
     steps:
       - uses: actions/checkout@v4
-      - run: pip install numpy pandas pyarrow scipy numba
+      - run: pip install numpy pandas pyarrow scipy numba duckdb
       - uses: actions/download-artifact@v4
         with:
           name: carry-2025-06-s1
@@ -865,6 +1172,12 @@ jobs:
         env:
           OPENBLAS_NUM_THREADS: 1
           OMP_NUM_THREADS: 1
+      - run: python struct_summary.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: funded-2025-07-s1
+          path: path-summary
+          compression-level: 1
       - uses: actions/upload-artifact@v4
         with:
           name: paths-2025-07-s1
@@ -882,7 +1195,7 @@ jobs:
     needs: s1_202507
     steps:
       - uses: actions/checkout@v4
-      - run: pip install numpy pandas pyarrow scipy numba
+      - run: pip install numpy pandas pyarrow scipy numba duckdb
       - uses: actions/download-artifact@v4
         with:
           name: carry-2025-07-s1
@@ -891,6 +1204,12 @@ jobs:
         env:
           OPENBLAS_NUM_THREADS: 1
           OMP_NUM_THREADS: 1
+      - run: python struct_summary.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: funded-2025-08-s1
+          path: path-summary
+          compression-level: 1
       - uses: actions/upload-artifact@v4
         with:
           name: paths-2025-08-s1
@@ -908,7 +1227,7 @@ jobs:
     needs: s1_202508
     steps:
       - uses: actions/checkout@v4
-      - run: pip install numpy pandas pyarrow scipy numba
+      - run: pip install numpy pandas pyarrow scipy numba duckdb
       - uses: actions/download-artifact@v4
         with:
           name: carry-2025-08-s1
@@ -917,6 +1236,12 @@ jobs:
         env:
           OPENBLAS_NUM_THREADS: 1
           OMP_NUM_THREADS: 1
+      - run: python struct_summary.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: funded-2025-09-s1
+          path: path-summary
+          compression-level: 1
       - uses: actions/upload-artifact@v4
         with:
           name: paths-2025-09-s1
@@ -934,7 +1259,7 @@ jobs:
     needs: s1_202509
     steps:
       - uses: actions/checkout@v4
-      - run: pip install numpy pandas pyarrow scipy numba
+      - run: pip install numpy pandas pyarrow scipy numba duckdb
       - uses: actions/download-artifact@v4
         with:
           name: carry-2025-09-s1
@@ -943,6 +1268,12 @@ jobs:
         env:
           OPENBLAS_NUM_THREADS: 1
           OMP_NUM_THREADS: 1
+      - run: python struct_summary.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: funded-2025-10-s1
+          path: path-summary
+          compression-level: 1
       - uses: actions/upload-artifact@v4
         with:
           name: paths-2025-10-s1
@@ -960,7 +1291,7 @@ jobs:
     needs: s1_202510
     steps:
       - uses: actions/checkout@v4
-      - run: pip install numpy pandas pyarrow scipy numba
+      - run: pip install numpy pandas pyarrow scipy numba duckdb
       - uses: actions/download-artifact@v4
         with:
           name: carry-2025-10-s1
@@ -969,6 +1300,12 @@ jobs:
         env:
           OPENBLAS_NUM_THREADS: 1
           OMP_NUM_THREADS: 1
+      - run: python struct_summary.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: funded-2025-11-s1
+          path: path-summary
+          compression-level: 1
       - uses: actions/upload-artifact@v4
         with:
           name: paths-2025-11-s1

@@ -44,7 +44,8 @@ class Funding:
             day=label(k*86400);self.add(s,day);rows=self.by_day[s,day]
             if not rows:unknown[i]=1;continue
             for t,r,m in rows:
-                ts.append(t);bad.append(not np.isfinite(m) and r!=0);cash.append(r*m if np.isfinite(m) else 0.)
+                ts.append(t);bad.append(not np.isfinite(r) or not np.isfinite(m) and r!=0)
+                cash.append(r*m if np.isfinite(r) and np.isfinite(m) else 0.)
         prefix=np.r_[0,np.cumsum(unknown)]
         miss=prefix[x//86400000-start+1]>prefix[e//86400000-start]
         ts=np.array(ts,np.int64);lo=np.searchsorted(ts,e,side="right");hi=np.searchsorted(ts,x,side="right")
@@ -86,10 +87,20 @@ def main(group,only_month=None,carry=None):
         if not paths:continue
         if ("um",group) in paths:
             from targets_a9 import label_day
+            from reversal_factors import make
+            explain=[]
             labels=OUT/"labels"/group;labels.mkdir(parents=True,exist_ok=True)
             for f in sorted(paths["um",group].glob(m+"*.parquet")):
-                targets=label_day(pd.read_parquet(f,columns=["sec","h","l","c"]),daynum(f.stem),target_state)
+                bars=pd.read_parquet(f,columns=["sec","h","l","c","vol","buy"])
+                targets=label_day(bars,daynum(f.stem),target_state)
                 if targets is not None:targets.to_parquet(labels/f.name,index=False,compression="zstd")
+                ledger.add(group,f.stem)
+                explain.extend(make(daynum(f.stem),group,bars,paths,targets,target_state.setdefault("profiles",{}),OUT,
+                    ledger.by_month.get((group,m),[])))
+            if explain:
+                explain_dir=OUT/"explain"/group;explain_dir.mkdir(parents=True,exist_ok=True)
+                data=pd.DataFrame(explain,columns="symbol day threshold sample offset_s factor measured abnormal".split())
+                data.to_parquet(explain_dir/(m+".parquet"),index=False,compression="zstd")
         for v,s,a in requested:
             pair=v+"_"+s+"_"+a;out=OUT/pair/m;out.mkdir(parents=True,exist_ok=True)
             st=positions.setdefault(pair,initial());ldir=paths[v,s];fdir=paths["um",a]

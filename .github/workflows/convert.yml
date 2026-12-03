@@ -1,0 +1,19 @@
+name: Sealed archive conversion
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  convert:
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        symbol: [BTCUSDT, ETHUSDT]
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install numpy pandas pyarrow
+      - run: python run.py ${{ matrix.symbol }}
+        env:
+          GH_TOKEN: ${{ github.token }}

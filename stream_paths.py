@@ -9,6 +9,16 @@ from ingest import SEAL
 COLUMNS="exit_code signal_sec entry_ts exit_ts side entry_px exit_px gross_bp slippage_bp exit_reason mfe_bp mae_bp".split()
 EXITS=["E1_25","E1_40","E1_60","E2","E3"]+[f"BE_{x}_{t}" for x in (16,20,30,50,100) for t in (30,50,100,200)]+["E4_1","E4_4","E4_16","E4_64"]
 
+def opposite_after_entry(seconds,sides,entries):
+    opposite=np.full(len(seconds),-1,np.int64)
+    for sign in (-1,1):
+        indexes=np.flatnonzero(sides==sign)
+        other=seconds[sides==-sign]
+        position=np.searchsorted(other*1000+999,entries[indexes],side="right")
+        found=position<len(other)
+        opposite[indexes[found]]=other[position[found]]
+    return opposite
+
 def initial():
     return {"next_day":None,"open":{},"free":{},"waiting":{},"prior_flow":None,"prior_leader":None,
             "first_follower":None,"gap_censored":0,"collisions":0,"seal_pending":0}
@@ -19,18 +29,19 @@ def outstanding(state):
 
 def censor_gap(state):
     current=outstanding(state)
-    counters={name:state.get(name,0) for name in ("collisions","seal_pending")}
+    counters={name:state.get(name,0) for name in ("collisions","seal_pending","unpriced_third")}
     counters.update({"gap_"+name:state.get("gap_"+name,0)+value for name,value in current.items()})
     counters["gap_censored"]=state.get("gap_censored",0)+current["structural_open"]+current["fixed_open"]
     state.clear()
     state.update(initial())
     state.update(counters)
 
-def records_at(lc,base,day,context=None):
+def records_at(lc,base,day,context=None,config=None):
     ev=eventset(lc,base,day);out={}
     collision_count=0
     for w in (5,15,60):
         for r in (10,20,40,80):
+            if config is not None and (w,r)!=config:continue
             parts=[]
             for side in (-1,1):
                 ix,origin,edge,mv=ev[w,r,side]
@@ -52,7 +63,7 @@ def records_at(lc,base,day,context=None):
                         profiles[w,r,int(sig),int(sd)]=(int(fresh),float(value))
     return out,collision_count
 
-def step(day,lf,ff,nextff,state,branch="crossing",spot_strict=False):
+def step(day,lf,ff,nextff,state,branch="crossing",spot_strict=False,config=None,delays=(1,2,5)):
     """Yield outcomes from entries and carried states. Caller supplies complete adjacent raw days only."""
     from math import isfinite
     if state["next_day"] is not None and state["next_day"]!=day:
@@ -73,7 +84,7 @@ def step(day,lf,ff,nextff,state,branch="crossing",spot_strict=False):
     available[observed]=True
     state["profile_follower"]=ff_history[["sec","c"]].tail(122).copy()
     profiles=state.setdefault("signal_profiles",{})
-    signals,collision=records_at(lc,base,day,(fc,available,profiles,branch=="crossing"))
+    signals,collision=records_at(lc,base,day,(fc,available,profiles,branch=="crossing"),config)
     state["collisions"]+=collision
     state["prior_leader"]=both.loc[both.sec<end].tail(122).copy()
     ft=ff.sec.to_numpy(np.int64)*1000+ff.first_ms.to_numpy(np.int64)
@@ -97,7 +108,7 @@ def step(day,lf,ff,nextff,state,branch="crossing",spot_strict=False):
     sec_ff=ff.sec.to_numpy(np.int64)
     for (w,r),today in signals.items():
         if branch=="crossing" and len(today):today=today[today[:,3]>0]
-        for delay in (1,2,5):
+        for delay in delays:
             key=w,r,delay
             free=state["free"].setdefault(key,np.full(25,-1,np.int64))
             fixed_free=state.setdefault("fixed_free",{}).setdefault(key,np.full(4,-1,np.int64))
@@ -125,10 +136,10 @@ def step(day,lf,ff,nextff,state,branch="crossing",spot_strict=False):
                 pos=state["open"].pop((key,k),None)
                 if pos is None:continue
                 sig,et,side,ep,slip,level,mfe,mae=pos
-                opposing=sec[(sd==-side)&(sec>sig)]
+                opposing=sec[(sd==-side)&(sec*1000+999>et)]
                 opp=int(opposing[0]) if len(opposing) else -1
                 tm,prices,reasons,newfav,newadv=exits_for(ft,op,cl,hi,neglo,lu,ld,base,lendes,
-                    flowdown if side>0 else flowup,0,et,ep,side,level,opp,seal,mfe,mae,True,nextts,nextpx)
+                    flowdown if side>0 else flowup,0,et,ep,side,level,opp,seal,mfe,mae,True,nextts,nextpx,1<<k)
                 if tm[k]<0:
                     still[key,k]=(sig,et,side,ep,slip,level,float(newfav[k]),float(newadv[k]))
                     free[k]=np.iinfo(np.int64).max
@@ -153,17 +164,16 @@ def step(day,lf,ff,nextff,state,branch="crossing",spot_strict=False):
                 else:
                     ordrow,et,ep,third,ref,valid=exact_fill(fills,sec,delay)
                 used=valid&(et>=day*1000)&(et<end*1000)
+                eligibility=(sec+delay)*1000+(1000 if spot_strict else 999)
+                unpriced=(~valid)&(et>=eligibility)&(et>=day*1000)&(et<end*1000)&~np.isfinite(third)
+                state["unpriced_third"]=state.get("unpriced_third",0)+int(unpriced.sum())
                 # Retain queued signals only when the earliest eligible fill lies after this UTC day.
                 future=(valid&(et>=end*1000))|(~valid&((sec+delay)*1000+999>ft[-1]))
                 state["waiting"][key]=allsig[future].copy() if seal<0 else np.empty((0,5))
                 state["seal_pending"]+=int(future.sum()) if seal>=0 else 0
                 ix=np.flatnonzero(used)
                 if len(ix):
-                    opposite=np.full(len(sec),-1,np.int64)
-                    for sign in (-1,1):
-                        subset=np.flatnonzero(sd==sign);others=sec[sd==-sign]
-                        lookup=np.searchsorted(others,sec[subset],side="right");ok=lookup<len(others)
-                        opposite[subset[ok]]=others[lookup[ok]]
+                    opposite=opposite_after_entry(sec,sd,et)
                     row=np.searchsorted(sec_ff,et[ix]//1000)
                     assert np.all(row<len(ft)) and (sec_ff[row]==et[ix]//1000).all()
                     sl=2+np.maximum(2.,sd[ix]*(third[ix]/ref[ix]-1)*10000)
@@ -189,8 +199,9 @@ def step(day,lf,ff,nextff,state,branch="crossing",spot_strict=False):
                 assert (results.exit_ts>=results.entry_ts).all() and (results.entry_ts>=results.signal_sec*1000+999+delay*1000).all()
                 assert int(results.exit_ts.max())<=SEAL
                 results["window"]=np.int8(w);results["threshold"]=np.int8(r);results["delay"]=np.int8(delay)
-                keys=zip(results.signal_sec.to_numpy(),results.side.to_numpy())
-                tags=np.array([profiles.get((w,r,int(s),int(d)),(-1,np.nan)) for s,d in keys])
+                ids=2*results.signal_sec.to_numpy(np.int64)+(results.side.to_numpy()==1)
+                unique,reverse=np.unique(ids,return_inverse=True)
+                tags=np.array([profiles.get((w,r,int(i//2),int(2*(int(i)%2)-1)),(-1,np.nan)) for i in unique])[reverse]
                 results["fresh_signal"]=tags[:,0].astype("int8");results["already_bp"]=tags[:,1].astype("float32")
                 yield results
     alive=set()

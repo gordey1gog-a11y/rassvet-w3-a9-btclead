@@ -8,13 +8,15 @@ import pandas as pd
 def write():
     source=Path("struct-output");out=Path("path-summary");out.mkdir(exist_ok=True)
     for name in ("coverage.csv","unresolved.json","series.json","tree_tests.json"):shutil.copyfile(source/name,out/name)
+    if (source/"null").is_dir():
+        for path in (source/"null").iterdir():shutil.copyfile(path,out/("null_"+path.name))
     paths=sorted(source.glob("*/*/????-??-??.parquet"))
     paths=[p for p in paths if p.parents[1].name not in ("labels","features","explain")]
     explain=list(source.glob("explain/*/*.parquet"))
     if explain:
         data=pd.concat((pd.read_parquet(p) for p in explain),ignore_index=True)
         fields=["symbol","threshold","sample","offset_s","factor"]
-        data.groupby(fields,as_index=False)[["measured","abnormal"]].sum().to_parquet(out/"reversal_counts.parquet",index=False)
+        data.groupby(fields,as_index=False)[["sampled","available","measured","abnormal"]].sum().to_parquet(out/"reversal_counts.parquet",index=False)
     if not paths:return
     con=duckdb.connect(config={"threads":2,"memory_limit":"1800MB","temp_directory":"summary-sort"})
     keys=pd.DataFrame([(p.as_posix(),p.parents[1].name) for p in paths],columns=["path","pair"]);con.register("part",keys)

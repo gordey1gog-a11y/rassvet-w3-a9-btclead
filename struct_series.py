@@ -31,7 +31,13 @@ def main(month,shard,previous):
     assert not frame.duplicated(["pair","day"]).any()
     frame.to_csv(struct_remote.OUT/"coverage.csv",index=False)
     (struct_remote.OUT/"unresolved.json").write_text(json.dumps(ends))
-    (struct_remote.OUT/"series.json").write_text(json.dumps(dict(month=month,shard=shard,groups=plan["groups"][shard],previous=previous)))
+    import hashlib
+    ready=Path("ready-universe.json")
+    current=json.loads((ready if ready.exists() else Path("universe.json")).read_text())
+    frozen=[row for row in current if row[2][:7]==month]
+    (struct_remote.OUT/"series.json").write_text(json.dumps(dict(month=month,shard=shard,groups=plan["groups"][shard],previous=previous,
+        trigger_scope="20bp_in_15s_all_delays_all_exits",source_rows=frozen,
+        source_signature=hashlib.sha256(json.dumps(sorted(frozen)).encode()).hexdigest())))
     with gzip.open(statefile,"wb",compresslevel=2) as dst:pickle.dump((month,shard,state),dst,protocol=5)
     print("CLOSED MONTH",month,shard,len(frame),"pair-days",sum(x["completed_trades"] for x in allrows),"unpacked exits",flush=True)
 

@@ -38,7 +38,7 @@ def max_between(tree,start,end):
 
 @njit(cache=True)
 def exits_for(t,op,close,hi,neglo,leader_up,leader_down,base,lendes,flow_events,
-              row,et,ep,side,origin,opposite,seal_time,prior_mfe=0.,prior_mae=0.,carried=False,next_open_ts=-1,next_open_px=np.nan):
+              row,et,ep,side,origin,opposite,seal_time,prior_mfe=0.,prior_mae=0.,carried=False,next_open_ts=-1,next_open_px=np.nan,active=33554431):
     n=len(t)
     tm=np.full(25,-1,np.int64);xp=np.full(25,np.nan);rr=np.full(25,0,np.int8)
     mfe=np.zeros(25);mae=np.zeros(25)
@@ -66,6 +66,7 @@ def exits_for(t,op,close,hi,neglo,leader_up,leader_down,base,lendes,flow_events,
         if j<n:tm[4]=t[j];xp[4]=op[j];endrow[4]=j;rr[4]=5
         elif next_open_ts>0:tm[4]=next_open_ts;xp[4]=next_open_px;rr[4]=5
     for gidx,back in enumerate((.25,.4,.6)):
+        if not (active & (1<<gidx)):continue
         peak=max(anchor+ep*prior_mfe/10000,side*close[row]) if first>row else anchor+ep*prior_mfe/10000
         j=first
         while j<thesis_open and j<n:
@@ -85,11 +86,14 @@ def exits_for(t,op,close,hi,neglo,leader_up,leader_down,base,lendes,flow_events,
         elif tm[gidx]<0 and thesis<lendes and next_open_ts>(base+thesis)*1000+999:
             tm[gidx]=next_open_ts;xp[gidx]=next_open_px;rr[gidx]=4
     for ti,thresh in enumerate((30.,50.,100.,200.)):
+        if not (active & (0x11111<<(5+ti))):continue
         activation=first_at_least(fav,first,anchor+ep*thresh/10000,n)
         if first>row and side*(close[row]/ep-1)*10000>=thresh:activation=row
         if carried and prior_mfe>=thresh:activation=-1
         for xi,x in enumerate((16.,20.,30.,50.,100.)):
-            k=5+xi*4+ti;floor=anchor+ep*x/10000
+            k=5+xi*4+ti
+            if not (active & (1<<k)):continue
+            floor=anchor+ep*x/10000
             hit=first_at_least(bad,activation+1,-floor,n)
             if hit<flip:
                 stop=side*floor;gap=side*(op[hit]-stop)<=0
@@ -100,6 +104,7 @@ def exits_for(t,op,close,hi,neglo,leader_up,leader_down,base,lendes,flow_events,
             elif tm[3]>=0:
                 tm[k]=tm[3];xp[k]=xp[3];rr[k]=1
     for k in range(25):
+        if not (active & (1<<k)):continue
         if tm[k]<0 and seal_time>=et:
             tm[k]=seal_time;xp[k]=close[-1];rr[k]=6;endrow[k]=n
         end=endrow[k]-1
@@ -118,9 +123,13 @@ def replay_events(t,op,cl,hi,neglo,lu,ld,base,lendes,flowup,flowdown,sec,side,or
     # One row emitted per completed position, only when that position can truly be opened.
     output=np.empty((len(sec)*25,12),np.float64);kout=0;pending=np.full((25,3),-1.,np.float64)
     for i in range(len(sec)):
-        if not valid[i] or np.all(free>=ets[i]):continue
+        if not valid[i]:continue
+        active=0
+        for k in range(25):
+            if free[k]<ets[i]:active|=1<<k
+        if not active:continue
         tm,xp,rr,mfe,mae=exits_for(t,op,cl,hi,neglo,lu,ld,base,lendes,
-                flowdown if side[i]>0 else flowup,rows[i],ets[i],eps[i],side[i],orig[i],opp[i],seal,0.,0.,False,next_open_ts,next_open_px)
+                flowdown if side[i]>0 else flowup,rows[i],ets[i],eps[i],side[i],orig[i],opp[i],seal,0.,0.,False,next_open_ts,next_open_px,active)
         for k in range(25):
             if free[k]>=ets[i]:continue
             if tm[k]<0:

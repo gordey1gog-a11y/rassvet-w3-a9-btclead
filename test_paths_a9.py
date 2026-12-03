@@ -27,6 +27,10 @@ def check():
     assert b[0][5]==nxt[0] and abs(b[1][5]-100.02)<1e-7
     # No flip or breached threshold yet; a gap-free date boundary keeps it open.
     assert b[0][3]==-1
+    for k in range(25):
+        masked=exits_for(nxt,o,c,make_tree(h),make_tree(-l),make_tree(leader),make_tree(-leader),86400,len(leader),
+            flow,0,1000,100.,1,origin,-1,-1,60.,-12.,True,-1,np.nan,1<<k)
+        assert all(np.isclose(a[k],b0[k],equal_nan=True) for a,b0 in zip(masked,b))
     # The first eligible print after the final opposite close can be in the next UTC day.
     a=exits_for(t,op,cl,make_tree(hi),make_tree(-lo),make_tree(leader),make_tree(-leader),0,len(leader),
        flow,0,1000,100.,1,origin,4,-1,0.,0.,False,5000,102.)
@@ -35,7 +39,12 @@ def check():
     flow_exit=exits_for(t,op,cl,make_tree(hi),make_tree(-lo),make_tree(leader),make_tree(-leader),0,len(leader),
         flow_at_entry,0,1000,100.,1,origin,-1,-1)
     assert flow_exit[0][4]==t[1]
-    return dict(first_passage_queries=tests,opening_print_MFE=True,cross_day_breakeven=True,unclosed_flip_carried=True,next_day_flip_fill=True,entry_second_flow_next_open=True)
+    from stream_paths import opposite_after_entry
+    seconds=np.array([0,1,3,7,9],dtype=np.int64)
+    sides=np.array([1,-1,-1,1,-1])
+    entries=np.array([3500,3999,7999,10000,11000],dtype=np.int64)
+    assert opposite_after_entry(seconds,sides,entries).tolist()==[3,7,-1,-1,-1]
+    return dict(first_passage_queries=tests,opening_print_MFE=True,cross_day_breakeven=True,unclosed_flip_carried=True,next_day_flip_fill=True,entry_second_flow_next_open=True,opposite_strictly_after_entry=True)
 if __name__=="__main__":
     print(json.dumps(check()))
 

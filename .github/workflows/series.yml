@@ -26,15 +26,54 @@ jobs:
         with:
           name: h7-folds
           path: fold-results
-  s0_202001:
-    name: path-month (2020-01-s0)
+  backfill_202002:
+    name: measure (2020-02)
     runs-on: ubuntu-latest
     timeout-minutes: 350
     needs: overview
     if: always() && !cancelled()
     steps:
       - uses: actions/checkout@v4
+      - run: pip install numpy pandas pyarrow scipy numba
+      - run: python remote_month.py 2020-02
+        env:
+          OPENBLAS_NUM_THREADS: 1
+          OMP_NUM_THREADS: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: research-2020-02
+          path: research-output
+          compression-level: 1
+      - run: python dynamic_month.py --proof 2020-02
+      - uses: actions/upload-artifact@v4
+        with:
+          name: proof-2020-02
+          path: backfill-proof
+  s0_202001:
+    name: path-month (2020-01-s0)
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    needs: backfill_202002
+    if: always() && !cancelled()
+    steps:
+      - uses: actions/checkout@v4
       - run: pip install numpy pandas pyarrow scipy numba duckdb
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          pattern: proof-*
+          merge-multiple: true
+          path: backfill-proof
+      - run: git fetch --depth=1 origin main && git show FETCH_HEAD:universe.json > ready-universe.json
+      - run: python dynamic_month.py 0
+        env:
+          OPENBLAS_NUM_THREADS: 1
+          OMP_NUM_THREADS: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: extra-2020-01-s0
+          path: delta-output
+          compression-level: 1
       - run: python struct_series.py 2020-01 0
         env:
           OPENBLAS_NUM_THREADS: 1
@@ -55,8 +94,8 @@ jobs:
           name: carry-2020-01-s0
           path: struct-state
           compression-level: 0
-  s0_202405:
-    name: path-month (2024-05-s0)
+  s0_202002:
+    name: path-month (2020-02-s0)
     runs-on: ubuntu-latest
     timeout-minutes: 350
     needs: s0_202001
@@ -67,7 +106,119 @@ jobs:
         with:
           name: carry-2020-01-s0
           path: struct-state
-      - run: python struct_series.py 2024-05 0 --previous 2020-01
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          pattern: proof-*
+          merge-multiple: true
+          path: backfill-proof
+      - run: git fetch --depth=1 origin main && git show FETCH_HEAD:universe.json > ready-universe.json
+      - run: python dynamic_month.py 0
+        env:
+          OPENBLAS_NUM_THREADS: 1
+          OMP_NUM_THREADS: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: extra-2020-02-s0
+          path: delta-output
+          compression-level: 1
+      - run: python struct_series.py 2020-02 0 --previous 2020-01
+        env:
+          OPENBLAS_NUM_THREADS: 1
+          OMP_NUM_THREADS: 1
+      - run: python struct_summary.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: funded-2020-02-s0
+          path: path-summary
+          compression-level: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: paths-2020-02-s0
+          path: struct-output
+          compression-level: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: carry-2020-02-s0
+          path: struct-state
+          compression-level: 0
+  s0_202003:
+    name: path-month (2020-03-s0)
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    needs: s0_202002
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install numpy pandas pyarrow scipy numba duckdb
+      - uses: actions/download-artifact@v4
+        with:
+          name: carry-2020-02-s0
+          path: struct-state
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          pattern: proof-*
+          merge-multiple: true
+          path: backfill-proof
+      - run: git fetch --depth=1 origin main && git show FETCH_HEAD:universe.json > ready-universe.json
+      - run: python dynamic_month.py 0
+        env:
+          OPENBLAS_NUM_THREADS: 1
+          OMP_NUM_THREADS: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: extra-2020-03-s0
+          path: delta-output
+          compression-level: 1
+      - run: python struct_series.py 2020-03 0 --previous 2020-02
+        env:
+          OPENBLAS_NUM_THREADS: 1
+          OMP_NUM_THREADS: 1
+      - run: python struct_summary.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: funded-2020-03-s0
+          path: path-summary
+          compression-level: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: paths-2020-03-s0
+          path: struct-output
+          compression-level: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: carry-2020-03-s0
+          path: struct-state
+          compression-level: 0
+  s0_202405:
+    name: path-month (2024-05-s0)
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    needs: s0_202003
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install numpy pandas pyarrow scipy numba duckdb
+      - uses: actions/download-artifact@v4
+        with:
+          name: carry-2020-03-s0
+          path: struct-state
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          pattern: proof-*
+          merge-multiple: true
+          path: backfill-proof
+      - run: git fetch --depth=1 origin main && git show FETCH_HEAD:universe.json > ready-universe.json
+      - run: python dynamic_month.py 0
+        env:
+          OPENBLAS_NUM_THREADS: 1
+          OMP_NUM_THREADS: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: extra-2024-05-s0
+          path: delta-output
+          compression-level: 1
+      - run: python struct_series.py 2024-05 0 --previous 2020-03
         env:
           OPENBLAS_NUM_THREADS: 1
           OMP_NUM_THREADS: 1
@@ -99,6 +250,22 @@ jobs:
         with:
           name: carry-2024-05-s0
           path: struct-state
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          pattern: proof-*
+          merge-multiple: true
+          path: backfill-proof
+      - run: git fetch --depth=1 origin main && git show FETCH_HEAD:universe.json > ready-universe.json
+      - run: python dynamic_month.py 0
+        env:
+          OPENBLAS_NUM_THREADS: 1
+          OMP_NUM_THREADS: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: extra-2024-06-s0
+          path: delta-output
+          compression-level: 1
       - run: python struct_series.py 2024-06 0 --previous 2024-05
         env:
           OPENBLAS_NUM_THREADS: 1
@@ -131,6 +298,22 @@ jobs:
         with:
           name: carry-2024-06-s0
           path: struct-state
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          pattern: proof-*
+          merge-multiple: true
+          path: backfill-proof
+      - run: git fetch --depth=1 origin main && git show FETCH_HEAD:universe.json > ready-universe.json
+      - run: python dynamic_month.py 0
+        env:
+          OPENBLAS_NUM_THREADS: 1
+          OMP_NUM_THREADS: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: extra-2024-07-s0
+          path: delta-output
+          compression-level: 1
       - run: python struct_series.py 2024-07 0 --previous 2024-06
         env:
           OPENBLAS_NUM_THREADS: 1
@@ -163,6 +346,22 @@ jobs:
         with:
           name: carry-2024-07-s0
           path: struct-state
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          pattern: proof-*
+          merge-multiple: true
+          path: backfill-proof
+      - run: git fetch --depth=1 origin main && git show FETCH_HEAD:universe.json > ready-universe.json
+      - run: python dynamic_month.py 0
+        env:
+          OPENBLAS_NUM_THREADS: 1
+          OMP_NUM_THREADS: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: extra-2024-08-s0
+          path: delta-output
+          compression-level: 1
       - run: python struct_series.py 2024-08 0 --previous 2024-07
         env:
           OPENBLAS_NUM_THREADS: 1
@@ -195,6 +394,22 @@ jobs:
         with:
           name: carry-2024-08-s0
           path: struct-state
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          pattern: proof-*
+          merge-multiple: true
+          path: backfill-proof
+      - run: git fetch --depth=1 origin main && git show FETCH_HEAD:universe.json > ready-universe.json
+      - run: python dynamic_month.py 0
+        env:
+          OPENBLAS_NUM_THREADS: 1
+          OMP_NUM_THREADS: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: extra-2024-09-s0
+          path: delta-output
+          compression-level: 1
       - run: python struct_series.py 2024-09 0 --previous 2024-08
         env:
           OPENBLAS_NUM_THREADS: 1
@@ -227,6 +442,22 @@ jobs:
         with:
           name: carry-2024-09-s0
           path: struct-state
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          pattern: proof-*
+          merge-multiple: true
+          path: backfill-proof
+      - run: git fetch --depth=1 origin main && git show FETCH_HEAD:universe.json > ready-universe.json
+      - run: python dynamic_month.py 0
+        env:
+          OPENBLAS_NUM_THREADS: 1
+          OMP_NUM_THREADS: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: extra-2024-10-s0
+          path: delta-output
+          compression-level: 1
       - run: python struct_series.py 2024-10 0 --previous 2024-09
         env:
           OPENBLAS_NUM_THREADS: 1
@@ -259,6 +490,22 @@ jobs:
         with:
           name: carry-2024-10-s0
           path: struct-state
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          pattern: proof-*
+          merge-multiple: true
+          path: backfill-proof
+      - run: git fetch --depth=1 origin main && git show FETCH_HEAD:universe.json > ready-universe.json
+      - run: python dynamic_month.py 0
+        env:
+          OPENBLAS_NUM_THREADS: 1
+          OMP_NUM_THREADS: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: extra-2024-11-s0
+          path: delta-output
+          compression-level: 1
       - run: python struct_series.py 2024-11 0 --previous 2024-10
         env:
           OPENBLAS_NUM_THREADS: 1
@@ -291,6 +538,22 @@ jobs:
         with:
           name: carry-2024-11-s0
           path: struct-state
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          pattern: proof-*
+          merge-multiple: true
+          path: backfill-proof
+      - run: git fetch --depth=1 origin main && git show FETCH_HEAD:universe.json > ready-universe.json
+      - run: python dynamic_month.py 0
+        env:
+          OPENBLAS_NUM_THREADS: 1
+          OMP_NUM_THREADS: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: extra-2024-12-s0
+          path: delta-output
+          compression-level: 1
       - run: python struct_series.py 2024-12 0 --previous 2024-11
         env:
           OPENBLAS_NUM_THREADS: 1
@@ -323,6 +586,22 @@ jobs:
         with:
           name: carry-2024-12-s0
           path: struct-state
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          pattern: proof-*
+          merge-multiple: true
+          path: backfill-proof
+      - run: git fetch --depth=1 origin main && git show FETCH_HEAD:universe.json > ready-universe.json
+      - run: python dynamic_month.py 0
+        env:
+          OPENBLAS_NUM_THREADS: 1
+          OMP_NUM_THREADS: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: extra-2025-01-s0
+          path: delta-output
+          compression-level: 1
       - run: python struct_series.py 2025-01 0 --previous 2024-12
         env:
           OPENBLAS_NUM_THREADS: 1
@@ -355,6 +634,22 @@ jobs:
         with:
           name: carry-2025-01-s0
           path: struct-state
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          pattern: proof-*
+          merge-multiple: true
+          path: backfill-proof
+      - run: git fetch --depth=1 origin main && git show FETCH_HEAD:universe.json > ready-universe.json
+      - run: python dynamic_month.py 0
+        env:
+          OPENBLAS_NUM_THREADS: 1
+          OMP_NUM_THREADS: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: extra-2025-02-s0
+          path: delta-output
+          compression-level: 1
       - run: python struct_series.py 2025-02 0 --previous 2025-01
         env:
           OPENBLAS_NUM_THREADS: 1
@@ -387,6 +682,22 @@ jobs:
         with:
           name: carry-2025-02-s0
           path: struct-state
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          pattern: proof-*
+          merge-multiple: true
+          path: backfill-proof
+      - run: git fetch --depth=1 origin main && git show FETCH_HEAD:universe.json > ready-universe.json
+      - run: python dynamic_month.py 0
+        env:
+          OPENBLAS_NUM_THREADS: 1
+          OMP_NUM_THREADS: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: extra-2025-03-s0
+          path: delta-output
+          compression-level: 1
       - run: python struct_series.py 2025-03 0 --previous 2025-02
         env:
           OPENBLAS_NUM_THREADS: 1
@@ -419,6 +730,22 @@ jobs:
         with:
           name: carry-2025-03-s0
           path: struct-state
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          pattern: proof-*
+          merge-multiple: true
+          path: backfill-proof
+      - run: git fetch --depth=1 origin main && git show FETCH_HEAD:universe.json > ready-universe.json
+      - run: python dynamic_month.py 0
+        env:
+          OPENBLAS_NUM_THREADS: 1
+          OMP_NUM_THREADS: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: extra-2025-04-s0
+          path: delta-output
+          compression-level: 1
       - run: python struct_series.py 2025-04 0 --previous 2025-03
         env:
           OPENBLAS_NUM_THREADS: 1
@@ -451,6 +778,22 @@ jobs:
         with:
           name: carry-2025-04-s0
           path: struct-state
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          pattern: proof-*
+          merge-multiple: true
+          path: backfill-proof
+      - run: git fetch --depth=1 origin main && git show FETCH_HEAD:universe.json > ready-universe.json
+      - run: python dynamic_month.py 0
+        env:
+          OPENBLAS_NUM_THREADS: 1
+          OMP_NUM_THREADS: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: extra-2025-05-s0
+          path: delta-output
+          compression-level: 1
       - run: python struct_series.py 2025-05 0 --previous 2025-04
         env:
           OPENBLAS_NUM_THREADS: 1
@@ -483,6 +826,22 @@ jobs:
         with:
           name: carry-2025-05-s0
           path: struct-state
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          pattern: proof-*
+          merge-multiple: true
+          path: backfill-proof
+      - run: git fetch --depth=1 origin main && git show FETCH_HEAD:universe.json > ready-universe.json
+      - run: python dynamic_month.py 0
+        env:
+          OPENBLAS_NUM_THREADS: 1
+          OMP_NUM_THREADS: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: extra-2025-06-s0
+          path: delta-output
+          compression-level: 1
       - run: python struct_series.py 2025-06 0 --previous 2025-05
         env:
           OPENBLAS_NUM_THREADS: 1
@@ -515,6 +874,22 @@ jobs:
         with:
           name: carry-2025-06-s0
           path: struct-state
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          pattern: proof-*
+          merge-multiple: true
+          path: backfill-proof
+      - run: git fetch --depth=1 origin main && git show FETCH_HEAD:universe.json > ready-universe.json
+      - run: python dynamic_month.py 0
+        env:
+          OPENBLAS_NUM_THREADS: 1
+          OMP_NUM_THREADS: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: extra-2025-07-s0
+          path: delta-output
+          compression-level: 1
       - run: python struct_series.py 2025-07 0 --previous 2025-06
         env:
           OPENBLAS_NUM_THREADS: 1
@@ -547,6 +922,22 @@ jobs:
         with:
           name: carry-2025-07-s0
           path: struct-state
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          pattern: proof-*
+          merge-multiple: true
+          path: backfill-proof
+      - run: git fetch --depth=1 origin main && git show FETCH_HEAD:universe.json > ready-universe.json
+      - run: python dynamic_month.py 0
+        env:
+          OPENBLAS_NUM_THREADS: 1
+          OMP_NUM_THREADS: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: extra-2025-08-s0
+          path: delta-output
+          compression-level: 1
       - run: python struct_series.py 2025-08 0 --previous 2025-07
         env:
           OPENBLAS_NUM_THREADS: 1
@@ -579,6 +970,22 @@ jobs:
         with:
           name: carry-2025-08-s0
           path: struct-state
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          pattern: proof-*
+          merge-multiple: true
+          path: backfill-proof
+      - run: git fetch --depth=1 origin main && git show FETCH_HEAD:universe.json > ready-universe.json
+      - run: python dynamic_month.py 0
+        env:
+          OPENBLAS_NUM_THREADS: 1
+          OMP_NUM_THREADS: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: extra-2025-09-s0
+          path: delta-output
+          compression-level: 1
       - run: python struct_series.py 2025-09 0 --previous 2025-08
         env:
           OPENBLAS_NUM_THREADS: 1
@@ -611,6 +1018,22 @@ jobs:
         with:
           name: carry-2025-09-s0
           path: struct-state
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          pattern: proof-*
+          merge-multiple: true
+          path: backfill-proof
+      - run: git fetch --depth=1 origin main && git show FETCH_HEAD:universe.json > ready-universe.json
+      - run: python dynamic_month.py 0
+        env:
+          OPENBLAS_NUM_THREADS: 1
+          OMP_NUM_THREADS: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: extra-2025-10-s0
+          path: delta-output
+          compression-level: 1
       - run: python struct_series.py 2025-10 0 --previous 2025-09
         env:
           OPENBLAS_NUM_THREADS: 1
@@ -643,6 +1066,22 @@ jobs:
         with:
           name: carry-2025-10-s0
           path: struct-state
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          pattern: proof-*
+          merge-multiple: true
+          path: backfill-proof
+      - run: git fetch --depth=1 origin main && git show FETCH_HEAD:universe.json > ready-universe.json
+      - run: python dynamic_month.py 0
+        env:
+          OPENBLAS_NUM_THREADS: 1
+          OMP_NUM_THREADS: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: extra-2025-11-s0
+          path: delta-output
+          compression-level: 1
       - run: python struct_series.py 2025-11 0 --previous 2025-10
         env:
           OPENBLAS_NUM_THREADS: 1
@@ -679,15 +1118,59 @@ jobs:
           name: research-2020-01
           path: research-output
           compression-level: 1
-  s1_202001:
-    name: path-month (2020-01-s1)
+      - run: python dynamic_month.py --proof 2020-01
+      - uses: actions/upload-artifact@v4
+        with:
+          name: proof-2020-01
+          path: backfill-proof
+  backfill_202003:
+    name: measure (2020-03)
     runs-on: ubuntu-latest
     timeout-minutes: 350
     needs: backfill_202001
     if: always() && !cancelled()
     steps:
       - uses: actions/checkout@v4
+      - run: pip install numpy pandas pyarrow scipy numba
+      - run: python remote_month.py 2020-03
+        env:
+          OPENBLAS_NUM_THREADS: 1
+          OMP_NUM_THREADS: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: research-2020-03
+          path: research-output
+          compression-level: 1
+      - run: python dynamic_month.py --proof 2020-03
+      - uses: actions/upload-artifact@v4
+        with:
+          name: proof-2020-03
+          path: backfill-proof
+  s1_202001:
+    name: path-month (2020-01-s1)
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    needs: backfill_202003
+    if: always() && !cancelled()
+    steps:
+      - uses: actions/checkout@v4
       - run: pip install numpy pandas pyarrow scipy numba duckdb
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          pattern: proof-*
+          merge-multiple: true
+          path: backfill-proof
+      - run: git fetch --depth=1 origin main && git show FETCH_HEAD:universe.json > ready-universe.json
+      - run: python dynamic_month.py 1
+        env:
+          OPENBLAS_NUM_THREADS: 1
+          OMP_NUM_THREADS: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: extra-2020-01-s1
+          path: delta-output
+          compression-level: 1
       - run: python struct_series.py 2020-01 1
         env:
           OPENBLAS_NUM_THREADS: 1
@@ -708,8 +1191,8 @@ jobs:
           name: carry-2020-01-s1
           path: struct-state
           compression-level: 0
-  s1_202405:
-    name: path-month (2024-05-s1)
+  s1_202002:
+    name: path-month (2020-02-s1)
     runs-on: ubuntu-latest
     timeout-minutes: 350
     needs: s1_202001
@@ -720,7 +1203,119 @@ jobs:
         with:
           name: carry-2020-01-s1
           path: struct-state
-      - run: python struct_series.py 2024-05 1 --previous 2020-01
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          pattern: proof-*
+          merge-multiple: true
+          path: backfill-proof
+      - run: git fetch --depth=1 origin main && git show FETCH_HEAD:universe.json > ready-universe.json
+      - run: python dynamic_month.py 1
+        env:
+          OPENBLAS_NUM_THREADS: 1
+          OMP_NUM_THREADS: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: extra-2020-02-s1
+          path: delta-output
+          compression-level: 1
+      - run: python struct_series.py 2020-02 1 --previous 2020-01
+        env:
+          OPENBLAS_NUM_THREADS: 1
+          OMP_NUM_THREADS: 1
+      - run: python struct_summary.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: funded-2020-02-s1
+          path: path-summary
+          compression-level: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: paths-2020-02-s1
+          path: struct-output
+          compression-level: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: carry-2020-02-s1
+          path: struct-state
+          compression-level: 0
+  s1_202003:
+    name: path-month (2020-03-s1)
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    needs: s1_202002
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install numpy pandas pyarrow scipy numba duckdb
+      - uses: actions/download-artifact@v4
+        with:
+          name: carry-2020-02-s1
+          path: struct-state
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          pattern: proof-*
+          merge-multiple: true
+          path: backfill-proof
+      - run: git fetch --depth=1 origin main && git show FETCH_HEAD:universe.json > ready-universe.json
+      - run: python dynamic_month.py 1
+        env:
+          OPENBLAS_NUM_THREADS: 1
+          OMP_NUM_THREADS: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: extra-2020-03-s1
+          path: delta-output
+          compression-level: 1
+      - run: python struct_series.py 2020-03 1 --previous 2020-02
+        env:
+          OPENBLAS_NUM_THREADS: 1
+          OMP_NUM_THREADS: 1
+      - run: python struct_summary.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: funded-2020-03-s1
+          path: path-summary
+          compression-level: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: paths-2020-03-s1
+          path: struct-output
+          compression-level: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: carry-2020-03-s1
+          path: struct-state
+          compression-level: 0
+  s1_202405:
+    name: path-month (2024-05-s1)
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    needs: s1_202003
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install numpy pandas pyarrow scipy numba duckdb
+      - uses: actions/download-artifact@v4
+        with:
+          name: carry-2020-03-s1
+          path: struct-state
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          pattern: proof-*
+          merge-multiple: true
+          path: backfill-proof
+      - run: git fetch --depth=1 origin main && git show FETCH_HEAD:universe.json > ready-universe.json
+      - run: python dynamic_month.py 1
+        env:
+          OPENBLAS_NUM_THREADS: 1
+          OMP_NUM_THREADS: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: extra-2024-05-s1
+          path: delta-output
+          compression-level: 1
+      - run: python struct_series.py 2024-05 1 --previous 2020-03
         env:
           OPENBLAS_NUM_THREADS: 1
           OMP_NUM_THREADS: 1
@@ -752,6 +1347,22 @@ jobs:
         with:
           name: carry-2024-05-s1
           path: struct-state
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          pattern: proof-*
+          merge-multiple: true
+          path: backfill-proof
+      - run: git fetch --depth=1 origin main && git show FETCH_HEAD:universe.json > ready-universe.json
+      - run: python dynamic_month.py 1
+        env:
+          OPENBLAS_NUM_THREADS: 1
+          OMP_NUM_THREADS: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: extra-2024-06-s1
+          path: delta-output
+          compression-level: 1
       - run: python struct_series.py 2024-06 1 --previous 2024-05
         env:
           OPENBLAS_NUM_THREADS: 1
@@ -784,6 +1395,22 @@ jobs:
         with:
           name: carry-2024-06-s1
           path: struct-state
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          pattern: proof-*
+          merge-multiple: true
+          path: backfill-proof
+      - run: git fetch --depth=1 origin main && git show FETCH_HEAD:universe.json > ready-universe.json
+      - run: python dynamic_month.py 1
+        env:
+          OPENBLAS_NUM_THREADS: 1
+          OMP_NUM_THREADS: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: extra-2024-07-s1
+          path: delta-output
+          compression-level: 1
       - run: python struct_series.py 2024-07 1 --previous 2024-06
         env:
           OPENBLAS_NUM_THREADS: 1
@@ -816,6 +1443,22 @@ jobs:
         with:
           name: carry-2024-07-s1
           path: struct-state
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          pattern: proof-*
+          merge-multiple: true
+          path: backfill-proof
+      - run: git fetch --depth=1 origin main && git show FETCH_HEAD:universe.json > ready-universe.json
+      - run: python dynamic_month.py 1
+        env:
+          OPENBLAS_NUM_THREADS: 1
+          OMP_NUM_THREADS: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: extra-2024-08-s1
+          path: delta-output
+          compression-level: 1
       - run: python struct_series.py 2024-08 1 --previous 2024-07
         env:
           OPENBLAS_NUM_THREADS: 1
@@ -848,6 +1491,22 @@ jobs:
         with:
           name: carry-2024-08-s1
           path: struct-state
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          pattern: proof-*
+          merge-multiple: true
+          path: backfill-proof
+      - run: git fetch --depth=1 origin main && git show FETCH_HEAD:universe.json > ready-universe.json
+      - run: python dynamic_month.py 1
+        env:
+          OPENBLAS_NUM_THREADS: 1
+          OMP_NUM_THREADS: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: extra-2024-09-s1
+          path: delta-output
+          compression-level: 1
       - run: python struct_series.py 2024-09 1 --previous 2024-08
         env:
           OPENBLAS_NUM_THREADS: 1
@@ -880,6 +1539,22 @@ jobs:
         with:
           name: carry-2024-09-s1
           path: struct-state
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          pattern: proof-*
+          merge-multiple: true
+          path: backfill-proof
+      - run: git fetch --depth=1 origin main && git show FETCH_HEAD:universe.json > ready-universe.json
+      - run: python dynamic_month.py 1
+        env:
+          OPENBLAS_NUM_THREADS: 1
+          OMP_NUM_THREADS: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: extra-2024-10-s1
+          path: delta-output
+          compression-level: 1
       - run: python struct_series.py 2024-10 1 --previous 2024-09
         env:
           OPENBLAS_NUM_THREADS: 1
@@ -912,6 +1587,22 @@ jobs:
         with:
           name: carry-2024-10-s1
           path: struct-state
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          pattern: proof-*
+          merge-multiple: true
+          path: backfill-proof
+      - run: git fetch --depth=1 origin main && git show FETCH_HEAD:universe.json > ready-universe.json
+      - run: python dynamic_month.py 1
+        env:
+          OPENBLAS_NUM_THREADS: 1
+          OMP_NUM_THREADS: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: extra-2024-11-s1
+          path: delta-output
+          compression-level: 1
       - run: python struct_series.py 2024-11 1 --previous 2024-10
         env:
           OPENBLAS_NUM_THREADS: 1
@@ -944,6 +1635,22 @@ jobs:
         with:
           name: carry-2024-11-s1
           path: struct-state
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          pattern: proof-*
+          merge-multiple: true
+          path: backfill-proof
+      - run: git fetch --depth=1 origin main && git show FETCH_HEAD:universe.json > ready-universe.json
+      - run: python dynamic_month.py 1
+        env:
+          OPENBLAS_NUM_THREADS: 1
+          OMP_NUM_THREADS: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: extra-2024-12-s1
+          path: delta-output
+          compression-level: 1
       - run: python struct_series.py 2024-12 1 --previous 2024-11
         env:
           OPENBLAS_NUM_THREADS: 1
@@ -976,6 +1683,22 @@ jobs:
         with:
           name: carry-2024-12-s1
           path: struct-state
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          pattern: proof-*
+          merge-multiple: true
+          path: backfill-proof
+      - run: git fetch --depth=1 origin main && git show FETCH_HEAD:universe.json > ready-universe.json
+      - run: python dynamic_month.py 1
+        env:
+          OPENBLAS_NUM_THREADS: 1
+          OMP_NUM_THREADS: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: extra-2025-01-s1
+          path: delta-output
+          compression-level: 1
       - run: python struct_series.py 2025-01 1 --previous 2024-12
         env:
           OPENBLAS_NUM_THREADS: 1
@@ -1008,6 +1731,22 @@ jobs:
         with:
           name: carry-2025-01-s1
           path: struct-state
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          pattern: proof-*
+          merge-multiple: true
+          path: backfill-proof
+      - run: git fetch --depth=1 origin main && git show FETCH_HEAD:universe.json > ready-universe.json
+      - run: python dynamic_month.py 1
+        env:
+          OPENBLAS_NUM_THREADS: 1
+          OMP_NUM_THREADS: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: extra-2025-02-s1
+          path: delta-output
+          compression-level: 1
       - run: python struct_series.py 2025-02 1 --previous 2025-01
         env:
           OPENBLAS_NUM_THREADS: 1
@@ -1040,6 +1779,22 @@ jobs:
         with:
           name: carry-2025-02-s1
           path: struct-state
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          pattern: proof-*
+          merge-multiple: true
+          path: backfill-proof
+      - run: git fetch --depth=1 origin main && git show FETCH_HEAD:universe.json > ready-universe.json
+      - run: python dynamic_month.py 1
+        env:
+          OPENBLAS_NUM_THREADS: 1
+          OMP_NUM_THREADS: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: extra-2025-03-s1
+          path: delta-output
+          compression-level: 1
       - run: python struct_series.py 2025-03 1 --previous 2025-02
         env:
           OPENBLAS_NUM_THREADS: 1
@@ -1072,6 +1827,22 @@ jobs:
         with:
           name: carry-2025-03-s1
           path: struct-state
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          pattern: proof-*
+          merge-multiple: true
+          path: backfill-proof
+      - run: git fetch --depth=1 origin main && git show FETCH_HEAD:universe.json > ready-universe.json
+      - run: python dynamic_month.py 1
+        env:
+          OPENBLAS_NUM_THREADS: 1
+          OMP_NUM_THREADS: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: extra-2025-04-s1
+          path: delta-output
+          compression-level: 1
       - run: python struct_series.py 2025-04 1 --previous 2025-03
         env:
           OPENBLAS_NUM_THREADS: 1
@@ -1104,6 +1875,22 @@ jobs:
         with:
           name: carry-2025-04-s1
           path: struct-state
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          pattern: proof-*
+          merge-multiple: true
+          path: backfill-proof
+      - run: git fetch --depth=1 origin main && git show FETCH_HEAD:universe.json > ready-universe.json
+      - run: python dynamic_month.py 1
+        env:
+          OPENBLAS_NUM_THREADS: 1
+          OMP_NUM_THREADS: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: extra-2025-05-s1
+          path: delta-output
+          compression-level: 1
       - run: python struct_series.py 2025-05 1 --previous 2025-04
         env:
           OPENBLAS_NUM_THREADS: 1
@@ -1136,6 +1923,22 @@ jobs:
         with:
           name: carry-2025-05-s1
           path: struct-state
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          pattern: proof-*
+          merge-multiple: true
+          path: backfill-proof
+      - run: git fetch --depth=1 origin main && git show FETCH_HEAD:universe.json > ready-universe.json
+      - run: python dynamic_month.py 1
+        env:
+          OPENBLAS_NUM_THREADS: 1
+          OMP_NUM_THREADS: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: extra-2025-06-s1
+          path: delta-output
+          compression-level: 1
       - run: python struct_series.py 2025-06 1 --previous 2025-05
         env:
           OPENBLAS_NUM_THREADS: 1
@@ -1168,6 +1971,22 @@ jobs:
         with:
           name: carry-2025-06-s1
           path: struct-state
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          pattern: proof-*
+          merge-multiple: true
+          path: backfill-proof
+      - run: git fetch --depth=1 origin main && git show FETCH_HEAD:universe.json > ready-universe.json
+      - run: python dynamic_month.py 1
+        env:
+          OPENBLAS_NUM_THREADS: 1
+          OMP_NUM_THREADS: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: extra-2025-07-s1
+          path: delta-output
+          compression-level: 1
       - run: python struct_series.py 2025-07 1 --previous 2025-06
         env:
           OPENBLAS_NUM_THREADS: 1
@@ -1200,6 +2019,22 @@ jobs:
         with:
           name: carry-2025-07-s1
           path: struct-state
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          pattern: proof-*
+          merge-multiple: true
+          path: backfill-proof
+      - run: git fetch --depth=1 origin main && git show FETCH_HEAD:universe.json > ready-universe.json
+      - run: python dynamic_month.py 1
+        env:
+          OPENBLAS_NUM_THREADS: 1
+          OMP_NUM_THREADS: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: extra-2025-08-s1
+          path: delta-output
+          compression-level: 1
       - run: python struct_series.py 2025-08 1 --previous 2025-07
         env:
           OPENBLAS_NUM_THREADS: 1
@@ -1232,6 +2067,22 @@ jobs:
         with:
           name: carry-2025-08-s1
           path: struct-state
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          pattern: proof-*
+          merge-multiple: true
+          path: backfill-proof
+      - run: git fetch --depth=1 origin main && git show FETCH_HEAD:universe.json > ready-universe.json
+      - run: python dynamic_month.py 1
+        env:
+          OPENBLAS_NUM_THREADS: 1
+          OMP_NUM_THREADS: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: extra-2025-09-s1
+          path: delta-output
+          compression-level: 1
       - run: python struct_series.py 2025-09 1 --previous 2025-08
         env:
           OPENBLAS_NUM_THREADS: 1
@@ -1264,6 +2115,22 @@ jobs:
         with:
           name: carry-2025-09-s1
           path: struct-state
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          pattern: proof-*
+          merge-multiple: true
+          path: backfill-proof
+      - run: git fetch --depth=1 origin main && git show FETCH_HEAD:universe.json > ready-universe.json
+      - run: python dynamic_month.py 1
+        env:
+          OPENBLAS_NUM_THREADS: 1
+          OMP_NUM_THREADS: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: extra-2025-10-s1
+          path: delta-output
+          compression-level: 1
       - run: python struct_series.py 2025-10 1 --previous 2025-09
         env:
           OPENBLAS_NUM_THREADS: 1
@@ -1296,6 +2163,22 @@ jobs:
         with:
           name: carry-2025-10-s1
           path: struct-state
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          pattern: proof-*
+          merge-multiple: true
+          path: backfill-proof
+      - run: git fetch --depth=1 origin main && git show FETCH_HEAD:universe.json > ready-universe.json
+      - run: python dynamic_month.py 1
+        env:
+          OPENBLAS_NUM_THREADS: 1
+          OMP_NUM_THREADS: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: extra-2025-11-s1
+          path: delta-output
+          compression-level: 1
       - run: python struct_series.py 2025-11 1 --previous 2025-10
         env:
           OPENBLAS_NUM_THREADS: 1

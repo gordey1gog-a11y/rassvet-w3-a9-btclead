@@ -56,6 +56,9 @@ def archives():
     results+= [(v,s,day,p) for (v,s,day),p in daily.items() if (v,s,day[:7]) not in monthly]
     return results
 
+class InvalidAggregateOrder(ValueError):
+    """Aggregate intervals cannot establish constituent execution order."""
+
 def reduce_seconds(x):
     ts=x.ts.to_numpy(dtype=np.int64,copy=False)
     if ts[0]>=100000000000000:
@@ -63,7 +66,8 @@ def reduce_seconds(x):
     assert ts.min()>=1577836800000 and ts.max()<=SEAL
     first=x.first_id.to_numpy(np.int64)
     last=x.last_id.to_numpy(np.int64)
-    assert np.all(ts[1:]>=ts[:-1]) and np.all(first[1:]>last[:-1]) and np.all(last>=first)
+    if not (np.all(ts[1:]>=ts[:-1]) and np.all(first[1:]>last[:-1]) and np.all(last>=first)):
+        raise InvalidAggregateOrder("Input trade timestamps or constituent-ID intervals overlap")
     sec=ts//1000
     px=x.px.to_numpy(np.float64)
     qty=x.qty.to_numpy(np.float64)
@@ -80,17 +84,27 @@ def reduce_seconds(x):
                 agg_n=ends-starts+1)
     # First four constituent trade prices, from the open and from ms 999.
     # Missing positions flow into the following occupied second in the execution loader.
+    counts=last-first+1
+    order_end=np.cumsum(counts)
+    order_begin=order_end-counts+1
     for prefix,start in [("p",starts),("e",at999)]:
         valid=start<=ends
         ix=np.minimum(start,len(ts)-1)
         for k in range(4):
-            target=first[ix]+k
-            at=np.minimum(np.searchsorted(last,target),len(ts)-1)
-            mask=valid & (at<=ends) & (first[at]<=target) & (target<=last[at])
+            target=order_begin[ix]+k
+            at=np.minimum(np.searchsorted(order_end,target),len(ts)-1)
+            mask=valid & (at<=ends) & (order_begin[at]<=target) & (target<=order_end[at])
             values[prefix+str(k)]=np.where(mask,px[at],np.nan)
     return pd.DataFrame(values)
 
 def convert(venue,symbol,label,path,output=CACHE):
+    try:
+        return convert_aggregates(venue,symbol,label,path,output)
+    except InvalidAggregateOrder:
+        from individual_tape import rebuild
+        return rebuild(venue,symbol,label,output)
+
+def convert_aggregates(venue,symbol,label,path,output=CACHE):
     meta=safe_name(path)
     assert meta==(symbol,label)
     out=output/venue/symbol

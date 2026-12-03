@@ -53,7 +53,7 @@ class Funding:
         miss|=u[hi]>u[lo]
         if len(ts):
             last=ts[np.maximum(hi-1,0)];miss|=(hi>lo)&(last//1000==x//1000)&(x%1000==999)&df.exit_reason.isin([2,3]).to_numpy()
-        funding=df.side.to_numpy()*10000*(c[hi]-c[lo])/df.entry_px.to_numpy()
+        funding=df.side.to_numpy(np.float64)*10000.0*(c[hi]-c[lo])/df.entry_px.to_numpy()
         funding[miss]=np.nan
         df["funding_bp"]=funding;df["fees_bp"]=np.float32(12)
         df["net_bp"]=df.gross_bp-df.fees_bp-df.slippage_bp-funding
@@ -64,7 +64,8 @@ def main(group,only_month=None,carry=None):
     assert group.endswith("USDT") and group.isalnum()
     ROOT.mkdir(exist_ok=True);OUT.mkdir(exist_ok=True)
     (OUT/"tree_tests.json").write_text(json.dumps(check()))
-    manifest=json.loads(Path("universe.json").read_text())
+    source=Path("ready-universe.json")
+    manifest=json.loads((source if source.is_file() else Path("universe.json")).read_text())
     months=sorted({d[:7] for v,s,d,n in manifest if s==group})
     calendars=defaultdict(set)
     for v,s,d,n in manifest:calendars[d[:7]].add((v,s))
@@ -99,7 +100,7 @@ def main(group,only_month=None,carry=None):
                     ledger.by_month.get((group,m),[])))
             if explain:
                 explain_dir=OUT/"explain"/group;explain_dir.mkdir(parents=True,exist_ok=True)
-                data=pd.DataFrame(explain,columns="symbol day threshold sample offset_s factor measured abnormal".split())
+                data=pd.DataFrame(explain,columns="symbol day threshold sample offset_s factor sampled available measured abnormal".split())
                 data.to_parquet(explain_dir/(m+".parquet"),index=False,compression="zstd")
         for v,s,a in requested:
             pair=v+"_"+s+"_"+a;out=OUT/pair/m;out.mkdir(parents=True,exist_ok=True)
@@ -117,15 +118,28 @@ def main(group,only_month=None,carry=None):
                         except Exception as exc:print("boundary unavailable",pair,nxt,type(exc).__name__,flush=True)
                 nf=pd.read_parquet(fp).head(8) if fp.exists() else None
                 lf=pd.read_parquet(ldir/(date+".parquet"));ff=pd.read_parquet(fdir/(date+".parquet"))
-                chunks=list(step(day,lf,ff,nf,st,spot_strict=v=="spot"));n=sum(len(x) for x in chunks)
+                # The primary trigger is frozen for the chronological coverage pass.
+                # The independent fixed-holding sweep retains the complete trigger grid.
+                scope=(15,20) if only_month is not None else None
+                chunks=list(step(day,lf,ff,nf,st,spot_strict=v=="spot",config=scope));n=sum(len(x) for x in chunks)
                 if n:
                     df=pack(pd.concat(chunks,ignore_index=True));ledger.attach(a,df)
                     df.to_parquet(out/(date+".parquet"),index=False,compression="zstd")
                 from stream_paths import outstanding
-                coverage.append(dict(pair=pair,day=date,completed_trades=n,**outstanding(st),
+                coverage.append(dict(pair=pair,day=date,completed_trades=n,trigger_scope="20bp_in_15s" if scope else "full_grid",**outstanding(st),
                     ambiguous_seconds=st["collisions"],seal_pending_entries=st["seal_pending"],
+                    first_entry_missing_third=st.get("unpriced_third",0),
                     **{k:v for k,v in st.items() if k.startswith("gap_")}))
             print("STRUCT",pair,m,"days",len(dates),"open",len(st["open"]),flush=True)
+            if only_month=="2020-01" and pair=="um_BTCUSDT_ETHUSDT":
+                try:
+                    from paired_null import evaluate
+                    evaluate(m,ldir,fdir,ledger,OUT)
+                except Exception as exc:
+                    import traceback
+                    folder=OUT/"null";folder.mkdir(exist_ok=True)
+                    (folder/"issue.json").write_text(json.dumps({"month":m,"pair":pair,"error":str(exc),"trace":traceback.format_exc()}))
+                    print("STRUCTURAL NULL INCOMPLETE",pair,m,type(exc).__name__,flush=True)
         for key,path in paths.items():
             if only_month is not None and key[1] in ("BTCUSDT","ETHUSDT"):continue
             for file in path.glob(m+"*.parquet"):file.unlink()

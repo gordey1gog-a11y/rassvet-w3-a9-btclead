@@ -22,7 +22,7 @@ def make(day,symbol,bars,leader_paths,turns,state,destination,settlements):
     f["taker_imbalance"]=(2*buy-vol)/vol.replace(0,np.nan)
     f["signed_flow"]=2*buy-vol
     f["utc_hour"]=(idx%86400)//3600
-    rows=[(int(t),float(r)) for t,r in settlements if day*1000<=int(t)<(day+86400)*1000]
+    rows=[(int(t),float(r)) for t,r in settlements if day*1000<=int(t)<(day+86400)*1000 and np.isfinite(r)]
     if "last_funding" in state:rows=[state["last_funding"]]+rows
     if rows:
         ts=np.array([t for t,r in rows],np.int64);rates=np.array([r for t,r in rows])
@@ -87,8 +87,13 @@ def make(day,symbol,bars,leader_paths,turns,state,destination,settlements):
         for kind,events in (("turn",valid),("control",draw)):
             for offset in WINDOWS:
                 points=events[events>=offset]-offset
-                for col,(mean,sd) in old.items():
+                for col in f.columns:
                     val=f[col].to_numpy()[points];ok=np.isfinite(val)
-                    results.append((symbol,tag,threshold,kind,offset,col,int(ok.sum()),int((abs((val[ok]-mean)/sd)>=2).sum())))
+                    available=int(ok.sum())
+                    abnormal=0
+                    if col in old:
+                        mean,sd=old[col];abnormal=int((abs((val[ok]-mean)/sd)>=2).sum())
+                    results.append((symbol,tag,threshold,kind,offset,col,len(events),available,
+                                    available if col in old else 0,abnormal))
     return results
 

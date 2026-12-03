@@ -13,7 +13,12 @@ jobs:
     timeout-minutes: 350
     steps:
       - uses: actions/checkout@v4
-      - run: pip install numpy pandas pyarrow
+      - run: pip install numpy pandas pyarrow scipy
+      - run: python cloud_pilot.py ${{ matrix.symbol == 'BTCUSDT' && '2024-08-01' || '2025-11-14' }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: diagnostic-${{ matrix.symbol }}
+          path: pilot_*.csv
       - run: python run.py ${{ matrix.symbol }}
         env:
           GH_TOKEN: ${{ github.token }}
